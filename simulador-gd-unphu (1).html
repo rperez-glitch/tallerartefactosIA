@@ -1,0 +1,2727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Simulador de Geometría Descriptiva – UNPHU</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Open+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    /* ===== LÍNEA GRÁFICA UNPHU ===== */
+    :root {
+      --verde-primario:   #006837;
+      --verde-secundario: #439441;
+      --verde-claro:      #8CC63E;
+      --azul-oscuro:      #003E7E;
+      --azul-medio:       #0F385A;
+      --gris:             #9A999E;
+      --fondo:            #f4f6f5;
+      --blanco:           #ffffff;
+      --texto:            #222222;
+      --texto-suave:      #555555;
+      --borde:            #d8e4d8;
+      --sombra-sm:        0 2px 8px rgba(0,104,55,.10);
+      --sombra-md:        0 6px 20px rgba(0,104,55,.14);
+      --radio:            12px;
+      --radio-sm:         8px;
+      --font-t:           'Montserrat', sans-serif;
+      --font-b:           'Open Sans', sans-serif;
+    }
+    [data-dark="true"] {
+      --fondo:       #0f1a14;
+      --blanco:      #1a2820;
+      --texto:       #e8f4e8;
+      --texto-suave: #9ab89a;
+      --borde:       #2a4035;
+    }
+
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-b);
+      background: var(--fondo);
+      color: var(--texto);
+      min-height: 100vh;
+      transition: background .3s, color .3s;
+    }
+    h1,h2,h3,h4 { font-family: var(--font-t); }
+    button { cursor: pointer; font-family: inherit; }
+    input[type=range] { cursor: pointer; }
+    label { display: block; font-size: .82rem; font-weight: 600; margin-bottom: 4px; color: var(--verde-primario); }
+    input[type=number], select {
+      width: 100%; padding: 7px 10px; border: 1.5px solid var(--borde);
+      border-radius: var(--radio-sm); background: var(--blanco); color: var(--texto);
+      font-family: var(--font-b); font-size: .9rem; outline: none;
+      transition: border .2s;
+    }
+    input[type=number]:focus, select:focus { border-color: var(--verde-secundario); }
+    :focus-visible { outline: 3px solid var(--verde-claro); outline-offset: 2px; }
+
+    /* ===== HEADER ===== */
+    header {
+      background: linear-gradient(135deg, var(--verde-primario) 0%, #004d28 100%);
+      padding: 0 24px;
+      box-shadow: 0 4px 16px rgba(0,0,0,.25);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-inner {
+      max-width: 1200px; margin: 0 auto;
+      display: flex; align-items: center; gap: 20px;
+      padding: 10px 0;
+    }
+    .header-logo {
+      height: 52px; width: auto; filter: brightness(0) invert(1);
+    }
+    .header-divider { width: 2px; height: 44px; background: rgba(255,255,255,.3); flex-shrink: 0; }
+    .header-text h1 {
+      font-size: 1rem; font-weight: 700; color: #fff; letter-spacing: .3px;
+    }
+    .header-text p { font-size: .75rem; color: rgba(255,255,255,.75); margin-top: 2px; }
+    .header-actions { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn-header {
+      background: rgba(255,255,255,.18); color: #fff; border: 1.5px solid rgba(255,255,255,.4);
+      padding: 7px 14px; border-radius: 20px; font-size: .78rem; font-weight: 600;
+      letter-spacing: .3px; transition: background .2s, transform .15s;
+    }
+    .btn-header:hover { background: rgba(255,255,255,.32); transform: translateY(-1px); }
+    .btn-export {
+      background: var(--verde-claro); color: #fff; border: none;
+      padding: 8px 16px; border-radius: 20px; font-size: .82rem; font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0,0,0,.2); transition: background .2s, transform .15s;
+    }
+    .btn-export:hover { background: #7ab834; transform: translateY(-1px); }
+
+    /* ===== STEP PROGRESS ===== */
+    .steps-bar {
+      background: var(--blanco); border-bottom: 2px solid var(--borde);
+      padding: 0 24px;
+    }
+    .steps-inner {
+      max-width: 1200px; margin: 0 auto;
+      display: flex; align-items: stretch; overflow-x: auto;
+    }
+    .step-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 20px; cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: border-color .25s, background .2s;
+      white-space: nowrap; flex-shrink: 0;
+      background: none; border-left: none; border-right: none; border-top: none;
+      color: var(--texto-suave); font-family: var(--font-t);
+    }
+    .step-item.active { border-bottom-color: var(--verde-primario); color: var(--verde-primario); }
+    .step-item:hover { background: rgba(0,104,55,.06); }
+    .step-num {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--borde); color: var(--texto-suave);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem; font-weight: 700; flex-shrink: 0; transition: background .25s, color .25s;
+    }
+    .step-item.active .step-num { background: var(--verde-primario); color: #fff; }
+    .step-item.done .step-num { background: var(--verde-secundario); color: #fff; }
+    .step-label { font-size: .82rem; font-weight: 600; }
+    .step-sub { font-size: .72rem; font-weight: 400; opacity: .7; display: block; }
+
+    /* ===== MAIN LAYOUT ===== */
+    .main-wrap { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+
+    /* ===== PANELS ===== */
+    .panel { display: none; animation: fadeIn .3s ease; }
+    .panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ===== SECTION TITLE ===== */
+    .section-header { margin-bottom: 24px; }
+    .section-header h2 {
+      font-size: 1.4rem; font-weight: 700; color: var(--verde-primario);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-header h2 span.icon { font-size: 1.5rem; }
+    .section-header p { font-size: .9rem; color: var(--texto-suave); margin-top: 6px; max-width: 700px; }
+    .badge {
+      display: inline-block; background: var(--verde-claro); color: #fff;
+      padding: 2px 10px; border-radius: 20px; font-size: .72rem; font-weight: 700;
+      letter-spacing: .5px; margin-left: 10px; vertical-align: middle;
+    }
+
+    /* ===== GRID LAYOUT ===== */
+    .grid-2 { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .grid-2c { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-2c { grid-template-columns: 1fr; }
+    }
+
+    /* ===== CARDS ===== */
+    .card {
+      background: var(--blanco); border-radius: var(--radio);
+      border: 1.5px solid var(--borde); padding: 20px;
+      box-shadow: var(--sombra-sm);
+    }
+    .card-title {
+      font-family: var(--font-t); font-size: .95rem; font-weight: 700;
+      color: var(--verde-primario); margin-bottom: 16px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-title .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--verde-claro); flex-shrink: 0;
+    }
+
+    /* ===== CONTROLS ===== */
+    .control-group { margin-bottom: 16px; }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    input[type=range] {
+      flex: 1; height: 6px; -webkit-appearance: none;
+      background: linear-gradient(to right, var(--verde-secundario) 0%, var(--verde-secundario) var(--pct, 50%), var(--borde) var(--pct, 50%));
+      border-radius: 3px; outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--verde-primario); box-shadow: 0 1px 4px rgba(0,0,0,.25);
+      transition: transform .15s;
+    }
+    input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+    .slider-val {
+      min-width: 44px; text-align: center; font-size: .82rem; font-weight: 700;
+      color: var(--verde-primario); background: rgba(0,104,55,.08);
+      border-radius: 6px; padding: 3px 6px;
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn-primary {
+      background: var(--verde-primario); color: #fff; border: none;
+      padding: 10px 20px; border-radius: var(--radio-sm);
+      font-weight: 700; font-size: .9rem; letter-spacing: .3px;
+      transition: background .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 2px 6px rgba(0,0,0,.15);
+    }
+    .btn-primary:hover { background: #005128; transform: translateY(-1px); box-shadow: var(--sombra-md); }
+    .btn-secondary {
+      background: transparent; color: var(--verde-primario);
+      border: 2px solid var(--verde-primario); padding: 8px 18px;
+      border-radius: var(--radio-sm); font-weight: 700; font-size: .9rem;
+      transition: background .2s, color .2s, transform .15s;
+    }
+    .btn-secondary:hover { background: var(--verde-primario); color: #fff; transform: translateY(-1px); }
+    .btn-danger {
+      background: #e53e3e; color: #fff; border: none;
+      padding: 8px 16px; border-radius: var(--radio-sm);
+      font-weight: 600; font-size: .85rem; transition: background .2s;
+    }
+    .btn-danger:hover { background: #c53030; }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+    /* ===== RESULT DISPLAY ===== */
+    .result-box {
+      background: linear-gradient(135deg, rgba(0,104,55,.06), rgba(140,198,62,.08));
+      border: 1.5px solid var(--verde-claro); border-radius: var(--radio-sm);
+      padding: 14px 16px; margin-top: 12px;
+    }
+    .result-label { font-size: .75rem; font-weight: 700; color: var(--verde-primario); letter-spacing: .5px; text-transform: uppercase; }
+    .result-value { font-size: 1.1rem; font-weight: 700; color: var(--texto); margin-top: 3px; font-family: 'Courier New', monospace; }
+    .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    /* ===== SVG WRAPPER ===== */
+    .svg-wrap {
+      background: var(--blanco); border-radius: var(--radio);
+      border: 1.5px solid var(--borde); overflow: hidden;
+      box-shadow: var(--sombra-sm);
+    }
+    .svg-wrap svg { display: block; width: 100%; height: auto; }
+    .svg-legend {
+      padding: 12px 16px; border-top: 1px solid var(--borde);
+      display: flex; flex-wrap: wrap; gap: 12px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .legend-line { width: 20px; height: 3px; flex-shrink: 0; border-radius: 2px; }
+
+    /* ===== VAULT GALLERY ===== */
+    .vault-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 700px) { .vault-grid { grid-template-columns: 1fr 1fr; } }
+    .vault-card {
+      background: var(--blanco); border: 2px solid var(--borde);
+      border-radius: var(--radio); padding: 16px;
+      cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .15s;
+      text-align: center;
+    }
+    .vault-card:hover { border-color: var(--verde-secundario); box-shadow: var(--sombra-md); transform: translateY(-2px); }
+    .vault-card.selected { border-color: var(--verde-primario); box-shadow: 0 0 0 3px rgba(0,104,55,.2); }
+    .vault-card h4 { font-size: .85rem; font-weight: 700; margin-top: 10px; color: var(--verde-primario); }
+    .vault-card p { font-size: .72rem; color: var(--texto-suave); margin-top: 4px; }
+
+    /* ===== SOLID SELECTOR ===== */
+    .solid-grid { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .solid-btn {
+      padding: 8px 16px; border-radius: 20px; border: 2px solid var(--borde);
+      background: var(--blanco); color: var(--texto); font-size: .82rem; font-weight: 600;
+      transition: all .2s;
+    }
+    .solid-btn.selected { background: var(--verde-primario); color: #fff; border-color: var(--verde-primario); }
+    .solid-btn:hover { border-color: var(--verde-secundario); }
+
+    /* ===== CASE STUDY CARDS ===== */
+    .case-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    @media (max-width: 700px) { .case-grid { grid-template-columns: 1fr; } }
+    .case-card {
+      background: var(--blanco); border-radius: var(--radio);
+      border: 1.5px solid var(--borde); overflow: hidden; box-shadow: var(--sombra-sm);
+      transition: box-shadow .2s, transform .15s;
+    }
+    .case-card:hover { box-shadow: var(--sombra-md); transform: translateY(-3px); }
+    .case-header {
+      background: linear-gradient(135deg, var(--verde-primario), var(--azul-oscuro));
+      padding: 16px; color: #fff;
+    }
+    .case-header h3 { font-size: 1rem; font-weight: 700; }
+    .case-header span { font-size: .75rem; opacity: .8; }
+    .case-body { padding: 16px; }
+    .case-body p { font-size: .83rem; line-height: 1.6; color: var(--texto-suave); margin-bottom: 10px; }
+    .case-tag {
+      display: inline-block; background: rgba(0,104,55,.1); color: var(--verde-primario);
+      padding: 3px 10px; border-radius: 20px; font-size: .72rem; font-weight: 700; margin: 3px 2px;
+    }
+
+    /* ===== INFO TABLE ===== */
+    .info-table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+    .info-table th { background: var(--verde-primario); color: #fff; padding: 8px 12px; text-align: left; font-family: var(--font-t); }
+    .info-table td { padding: 8px 12px; border-bottom: 1px solid var(--borde); }
+    .info-table tr:nth-child(even) td { background: rgba(0,104,55,.04); }
+
+    /* ===== FORMULA BOX ===== */
+    .formula-box {
+      background: var(--azul-oscuro); color: #fff;
+      padding: 14px 18px; border-radius: var(--radio-sm);
+      font-family: 'Courier New', monospace; font-size: .88rem;
+      margin: 12px 0; line-height: 1.7;
+    }
+    .formula-box .eq { color: var(--verde-claro); font-weight: 700; }
+
+    /* ===== ALERT / VALIDATION ===== */
+    .alert {
+      padding: 10px 14px; border-radius: var(--radio-sm);
+      font-size: .83rem; font-weight: 600; margin-top: 8px;
+      display: none;
+    }
+    .alert.show { display: flex; align-items: center; gap: 8px; }
+    .alert-warn { background: #fff8e1; border: 1.5px solid #f6c026; color: #7d5a00; }
+    .alert-ok { background: #e6f4ea; border: 1.5px solid var(--verde-secundario); color: var(--verde-primario); }
+    .alert-err { background: #ffebee; border: 1.5px solid #e53e3e; color: #c53030; }
+
+    /* ===== TOAST ===== */
+    #toast {
+      position: fixed; bottom: 28px; right: 28px; z-index: 9999;
+      background: var(--azul-oscuro); color: #fff;
+      padding: 12px 20px; border-radius: var(--radio);
+      font-size: .88rem; font-weight: 600;
+      box-shadow: 0 6px 24px rgba(0,0,0,.25);
+      transform: translateY(80px); opacity: 0;
+      transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .35s;
+      display: flex; align-items: center; gap: 10px; max-width: 320px;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast .toast-icon { font-size: 1.2rem; }
+
+    /* ===== PROGRESS BAR ===== */
+    .progress-bar-wrap { height: 6px; background: var(--borde); border-radius: 3px; overflow: hidden; margin: 8px 0; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--verde-primario), var(--verde-claro)); transition: width .5s ease; border-radius: 3px; }
+
+    /* ===== FOOTER ===== */
+    footer {
+      background: var(--verde-primario); color: rgba(255,255,255,.8);
+      text-align: center; padding: 20px 24px; font-size: .78rem;
+      margin-top: 40px;
+    }
+    footer strong { color: #fff; }
+
+    /* ===== PRINT / PDF STYLES ===== */
+    @media print {
+      header, .steps-bar, .btn-group, #toast, footer { display: none !important; }
+      .panel { display: block !important; page-break-after: always; }
+    }
+
+    /* ===== MODAL OVERLAY ===== */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0, 40, 20, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      opacity: 0; pointer-events: none;
+      transition: opacity .3s ease;
+    }
+    .modal-overlay.open {
+      opacity: 1; pointer-events: auto;
+    }
+
+    /* ===== MODAL CONTAINER ===== */
+    .modal {
+      background: var(--blanco);
+      border-radius: 16px;
+      box-shadow: 0 24px 64px rgba(0,0,0,.4);
+      width: 100%; max-width: 760px;
+      max-height: 88vh;
+      display: flex; flex-direction: column;
+      transform: translateY(30px) scale(0.97);
+      transition: transform .35s cubic-bezier(.34,1.56,.64,1);
+      overflow: hidden;
+    }
+    .modal-overlay.open .modal {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Modal header */
+    .modal-header {
+      background: linear-gradient(135deg, var(--verde-primario) 0%, var(--azul-oscuro) 100%);
+      padding: 20px 24px;
+      display: flex; align-items: center; gap: 14px;
+      flex-shrink: 0;
+    }
+    .modal-header-logo {
+      height: 38px; width: auto;
+      filter: brightness(0) invert(1);
+      flex-shrink: 0;
+    }
+    .modal-header-text { flex: 1; }
+    .modal-header-text h2 {
+      font-family: var(--font-t); font-size: 1rem; font-weight: 700;
+      color: #fff; letter-spacing: .3px;
+    }
+    .modal-header-text p { font-size: .75rem; color: rgba(255,255,255,.78); margin-top: 2px; }
+    .modal-close {
+      background: rgba(255,255,255,.18); border: 1.5px solid rgba(255,255,255,.35);
+      color: #fff; width: 34px; height: 34px; border-radius: 50%;
+      font-size: 1.1rem; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background .2s, transform .15s; flex-shrink: 0;
+    }
+    .modal-close:hover { background: rgba(255,255,255,.35); transform: rotate(90deg); }
+
+    /* Modal tabs */
+    .modal-tabs {
+      background: var(--fondo);
+      border-bottom: 2px solid var(--borde);
+      display: flex; overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .modal-tab {
+      padding: 12px 20px; border: none; background: none;
+      font-family: var(--font-t); font-size: .82rem; font-weight: 600;
+      color: var(--texto-suave); cursor: pointer; white-space: nowrap;
+      border-bottom: 3px solid transparent; margin-bottom: -2px;
+      transition: color .2s, border-color .2s;
+    }
+    .modal-tab.active { color: var(--verde-primario); border-bottom-color: var(--verde-primario); }
+    .modal-tab:hover:not(.active) { color: var(--verde-secundario); }
+
+    /* Modal body */
+    .modal-body {
+      padding: 24px; overflow-y: auto; flex: 1;
+    }
+    .modal-panel { display: none; animation: fadeIn .25s ease; }
+    .modal-panel.active { display: block; }
+
+    /* Modal content styles */
+    .modal-body h3 {
+      font-family: var(--font-t); font-size: 1rem; color: var(--verde-primario);
+      font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .modal-body p { font-size: .88rem; line-height: 1.7; color: var(--texto-suave); margin-bottom: 12px; }
+    .modal-body ul, .modal-body ol {
+      padding-left: 20px; margin-bottom: 14px;
+    }
+    .modal-body li { font-size: .87rem; line-height: 1.7; color: var(--texto-suave); margin-bottom: 4px; }
+    .modal-body strong { color: var(--texto); }
+
+    /* Step list for instructions */
+    .instr-step {
+      display: flex; gap: 14px; align-items: flex-start;
+      margin-bottom: 16px; padding: 14px; border-radius: 10px;
+      background: rgba(0,104,55,.04); border: 1.5px solid rgba(0,104,55,.1);
+    }
+    .instr-num {
+      min-width: 32px; height: 32px; border-radius: 50%;
+      background: var(--verde-primario); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-t); font-size: .85rem; font-weight: 700; flex-shrink: 0;
+    }
+    .instr-content h4 { font-family: var(--font-t); font-size: .9rem; font-weight: 700; color: var(--verde-primario); margin-bottom: 4px; }
+    .instr-content p  { margin: 0; font-size: .84rem; }
+
+    /* Rubric table */
+    .rubric-table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: 10px; }
+    .rubric-table th {
+      background: var(--verde-primario); color: #fff; padding: 9px 12px;
+      font-family: var(--font-t); font-size: .8rem; text-align: center;
+    }
+    .rubric-table th:first-child { text-align: left; }
+    .rubric-table td { padding: 9px 12px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+    .rubric-table td:not(:first-child) { text-align: center; }
+    .rubric-table tr:nth-child(even) td { background: rgba(0,104,55,.04); }
+    .rubric-pts {
+      display: inline-block; background: var(--verde-claro); color: #fff;
+      border-radius: 20px; padding: 2px 8px; font-weight: 700; font-size: .78rem;
+    }
+    .rubric-total {
+      margin-top: 12px; padding: 10px 16px;
+      background: linear-gradient(90deg, rgba(0,104,55,.1), rgba(140,198,62,.12));
+      border-radius: 8px; border: 1.5px solid var(--verde-claro);
+      font-family: var(--font-t); font-weight: 700; color: var(--verde-primario);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* References */
+    .ref-item {
+      padding: 12px 14px; border-left: 4px solid var(--verde-secundario);
+      background: rgba(0,104,55,.03); margin-bottom: 10px; border-radius: 0 8px 8px 0;
+    }
+    .ref-item p { margin: 0; font-size: .83rem; }
+    .ref-item .ref-year { font-size: .75rem; color: var(--verde-primario); font-weight: 700; margin-bottom: 3px; }
+
+    /* Team credits */
+    .team-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 8px; }
+    @media (max-width: 500px) { .team-grid { grid-template-columns: 1fr; } }
+    .team-card {
+      border: 1.5px solid var(--borde); border-radius: 10px;
+      padding: 14px; display: flex; gap: 12px; align-items: flex-start;
+      transition: box-shadow .2s;
+    }
+    .team-card:hover { box-shadow: var(--sombra-sm); }
+    .team-avatar {
+      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; font-weight: 700; color: #fff;
+    }
+    .team-info h4 { font-family: var(--font-t); font-size: .88rem; font-weight: 700; color: var(--texto); }
+    .team-info p  { font-size: .78rem; color: var(--texto-suave); margin: 2px 0 0; }
+    .team-role { display: inline-block; font-size: .72rem; font-weight: 700;
+      background: rgba(0,104,55,.12); color: var(--verde-primario);
+      border-radius: 20px; padding: 2px 8px; margin-top: 4px; }
+
+    /* Modal footer bar */
+    .modal-footer {
+      padding: 14px 24px; border-top: 1.5px solid var(--borde);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0; background: var(--fondo);
+      font-size: .78rem; color: var(--texto-suave);
+    }
+    .modal-footer strong { color: var(--verde-primario); }
+
+    /* ===== TOOLTIP ===== */
+    .tip { position: relative; display: inline-block; }
+    .tip::after {
+      content: attr(data-tip); position: absolute; bottom: 120%; left: 50%; transform: translateX(-50%);
+      background: var(--azul-oscuro); color: #fff; padding: 6px 10px; border-radius: 6px;
+      font-size: .72rem; white-space: nowrap; opacity: 0; pointer-events: none;
+      transition: opacity .2s; font-family: var(--font-b); font-weight: 400; z-index: 50;
+    }
+    .tip:hover::after { opacity: 1; }
+
+    /* ===== TABS ON PANEL 2 ===== */
+    .sub-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+    .sub-tab {
+      padding: 7px 16px; border-radius: 20px; border: 2px solid var(--borde);
+      background: var(--blanco); color: var(--texto-suave); font-size: .82rem; font-weight: 600;
+      transition: all .2s;
+    }
+    .sub-tab.active { background: var(--verde-primario); color: #fff; border-color: var(--verde-primario); }
+    .sub-tab:hover:not(.active) { border-color: var(--verde-secundario); color: var(--verde-primario); }
+  </style>
+</head>
+<body>
+
+<!-- ====== HEADER ====== -->
+<header role="banner">
+  <div class="header-inner">
+    <img class="header-logo"
+         src="https://virtual.unphu.edu.do/pluginfile.php/1/core_admin/logo/0x200/1767122309/Logo-Unphu-alta-resolucion.jpg"
+         alt="UNPHU – Universidad Nacional Pedro Henríquez Ureña"
+         onerror="this.style.display='none'; document.getElementById('logo-text').style.display='block'"/>
+    <div id="logo-text" style="display:none; color:#fff; font-family:var(--font-t); font-size:1.4rem; font-weight:800;">UNPHU</div>
+    <div class="header-divider"></div>
+    <div class="header-text">
+      <h1>Simulador de Geometría Descriptiva</h1>
+      <p>Taller Artefactos Educativos con IA · Escuela de Arquitectura &amp; Artes · UNPHU</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-header" onclick="abrirModal()" aria-label="Ver instrucciones y rúbrica" title="Instrucciones, rúbrica y créditos" style="background:rgba(140,198,62,.25);border-color:rgba(140,198,62,.7);">📋 Ver Instrucciones</button>
+      <button class="btn-header" onclick="toggleDark()" aria-label="Cambiar modo oscuro" title="Modo oscuro/claro">🌓 Modo</button>
+      <button class="btn-header" onclick="resetAll()" aria-label="Restaurar parámetros">🔄 Resetear</button>
+      <button class="btn-export" onclick="exportarPDF()" aria-label="Exportar PDF">📄 Exportar PDF</button>
+    </div>
+  </div>
+</header>
+
+<!-- ====== STEP PROGRESS BAR ====== -->
+<nav class="steps-bar" aria-label="Pasos del simulador">
+  <div class="steps-inner">
+    <button class="step-item active" id="step-btn-0" onclick="goToPanel(0)" role="tab" aria-selected="true" tabindex="0">
+      <span class="step-num" id="step-num-0">1</span>
+      <span><span class="step-label">Intersecciones</span><span class="step-sub">Planos y Líneas</span></span>
+    </button>
+    <button class="step-item" id="step-btn-1" onclick="goToPanel(1)" role="tab" aria-selected="false" tabindex="-1">
+      <span class="step-num" id="step-num-1">2</span>
+      <span><span class="step-label">Bóvedas y Lunetos</span><span class="step-sub">Geometría de arcos</span></span>
+    </button>
+    <button class="step-item" id="step-btn-2" onclick="goToPanel(2)" role="tab" aria-selected="false" tabindex="-1">
+      <span class="step-num" id="step-num-2">3</span>
+      <span><span class="step-label">Intersección con Sólidos</span><span class="step-sub">Secciones planas</span></span>
+    </button>
+    <button class="step-item" id="step-btn-3" onclick="goToPanel(3)" role="tab" aria-selected="false" tabindex="-1">
+      <span class="step-num" id="step-num-3">4</span>
+      <span><span class="step-label">Casos de Estudio</span><span class="step-sub">Arquitectura real</span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- ====== MAIN CONTENT ====== -->
+<main class="main-wrap" id="export-content">
+
+  <!-- ======================================================= -->
+  <!-- PANEL 1: INTERSECCIONES DE PLANOS Y LÍNEAS              -->
+  <!-- ======================================================= -->
+  <section class="panel active" id="panel-0" role="tabpanel" aria-labelledby="step-btn-0">
+    <div class="section-header">
+      <h2><span class="icon">📐</span> Intersecciones de Planos y Líneas <span class="badge">Sistema Diédrico</span></h2>
+      <p>Define el plano mediante su ecuación (ax + by + cz = d) y la recta por dos puntos. El simulador calcula la intersección y la representa en el Sistema de Monge.</p>
+    </div>
+
+    <div class="grid-2">
+      <!-- CONTROLES -->
+      <div>
+        <!-- Plano -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title"><span class="dot"></span> Definición del Plano (π)</div>
+
+          <div class="control-group">
+            <label for="pA" class="tip" data-tip="Coeficiente de X en la ecuación del plano">Coef. a (eje X)</label>
+            <div class="slider-row">
+              <input type="range" id="pA" min="-5" max="5" step="0.5" value="1" oninput="syncSlider(this,'vA')">
+              <span class="slider-val" id="vA">1</span>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="pB" class="tip" data-tip="Coeficiente de Y (profundidad)">Coef. b (eje Y / Profundidad)</label>
+            <div class="slider-row">
+              <input type="range" id="pB" min="-5" max="5" step="0.5" value="1" oninput="syncSlider(this,'vB')">
+              <span class="slider-val" id="vB">1</span>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="pC" class="tip" data-tip="Coeficiente de Z (altura)">Coef. c (eje Z / Altura)</label>
+            <div class="slider-row">
+              <input type="range" id="pC" min="-5" max="5" step="0.5" value="1" oninput="syncSlider(this,'vC')">
+              <span class="slider-val" id="vC">1</span>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="pD">Término independiente d</label>
+            <div class="slider-row">
+              <input type="range" id="pD" min="1" max="10" step="0.5" value="4" oninput="syncSlider(this,'vD')">
+              <span class="slider-val" id="vD">4</span>
+            </div>
+          </div>
+          <div class="formula-box">
+            <span class="eq" id="formula-plane">1·X + 1·Y + 1·Z = 4</span>
+          </div>
+        </div>
+
+        <!-- Recta -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title"><span class="dot" style="background:#3b82f6"></span> Definición de la Recta (r)</div>
+          <p style="font-size:.8rem;color:var(--texto-suave);margin-bottom:12px">Punto 1: P₁(x₁, y₁, z₁)</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px">
+            <div class="control-group" style="margin:0">
+              <label for="p1x">x₁</label>
+              <div class="slider-row"><input type="range" id="p1x" min="-4" max="4" step="0.5" value="-2" oninput="syncSlider(this,'v1x')"><span class="slider-val" id="v1x">-2</span></div>
+            </div>
+            <div class="control-group" style="margin:0">
+              <label for="p1y">y₁</label>
+              <div class="slider-row"><input type="range" id="p1y" min="0" max="5" step="0.5" value="5" oninput="syncSlider(this,'v1y')"><span class="slider-val" id="v1y">5</span></div>
+            </div>
+            <div class="control-group" style="margin:0">
+              <label for="p1z">z₁</label>
+              <div class="slider-row"><input type="range" id="p1z" min="0" max="5" step="0.5" value="0" oninput="syncSlider(this,'v1z')"><span class="slider-val" id="v1z">0</span></div>
+            </div>
+          </div>
+          <p style="font-size:.8rem;color:var(--texto-suave);margin-bottom:12px">Punto 2: P₂(x₂, y₂, z₂)</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+            <div class="control-group" style="margin:0">
+              <label for="p2x">x₂</label>
+              <div class="slider-row"><input type="range" id="p2x" min="-4" max="4" step="0.5" value="3" oninput="syncSlider(this,'v2x')"><span class="slider-val" id="v2x">3</span></div>
+            </div>
+            <div class="control-group" style="margin:0">
+              <label for="p2y">y₂</label>
+              <div class="slider-row"><input type="range" id="p2y" min="0" max="5" step="0.5" value="0" oninput="syncSlider(this,'v2y')"><span class="slider-val" id="v2y">0</span></div>
+            </div>
+            <div class="control-group" style="margin:0">
+              <label for="p2z">z₂</label>
+              <div class="slider-row"><input type="range" id="p2z" min="0" max="5" step="0.5" value="4" oninput="syncSlider(this,'v2z')"><span class="slider-val" id="v2z">4</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resultado -->
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:#f59e0b"></span> Resultado de la Intersección</div>
+          <div id="alert-parallel" class="alert alert-warn">⚠️ La recta es paralela al plano: no hay intersección.</div>
+          <div id="alert-contained" class="alert alert-ok">✅ La recta está contenida en el plano (∞ intersecciones).</div>
+          <div id="result-coords" class="result-grid">
+            <div class="result-box"><div class="result-label">X</div><div class="result-value" id="rx">—</div></div>
+            <div class="result-box"><div class="result-label">Y (prof.)</div><div class="result-value" id="ry">—</div></div>
+            <div class="result-box"><div class="result-label">Z (alt.)</div><div class="result-value" id="rz">—</div></div>
+          </div>
+          <div id="result-param" class="result-box" style="margin-top:10px">
+            <div class="result-label">Parámetro t</div>
+            <div class="result-value" id="rt">—</div>
+          </div>
+          <div class="btn-group">
+            <button class="btn-primary" onclick="calcularInterseccion()">⚡ Calcular</button>
+            <button class="btn-secondary" onclick="resetPanel0()">↺ Resetear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISUALIZACIÓN SVG -->
+      <div>
+        <div class="svg-wrap">
+          <svg id="svg-diedrico" viewBox="0 0 580 500" xmlns="http://www.w3.org/2000/svg">
+            <!-- Fondo -->
+            <rect width="580" height="500" fill="#fafafa"/>
+            <!-- Zona planta -->
+            <rect x="0" y="0" width="580" height="250" fill="#e8f5e9" opacity="0.5"/>
+            <!-- Zona alzado -->
+            <rect x="0" y="250" width="580" height="250" fill="#e3f2fd" opacity="0.5"/>
+            <!-- Etiquetas zonas -->
+            <text x="14" y="22" font-family="Montserrat,sans-serif" font-size="11" fill="#006837" font-weight="700">π₁ – PLANTA</text>
+            <text x="14" y="280" font-family="Montserrat,sans-serif" font-size="11" fill="#003E7E" font-weight="700">π₂ – ALZADO</text>
+            <!-- Eje X / LT -->
+            <line x1="20" y1="250" x2="560" y2="250" stroke="#333" stroke-width="2.5"/>
+            <text x="548" y="245" font-family="Montserrat,sans-serif" font-size="10" fill="#333" font-weight="700">LT</text>
+            <!-- Eje Y planta (profundidad) -->
+            <line x1="290" y1="250" x2="290" y2="20" stroke="#999" stroke-width="1" stroke-dasharray="4,3"/>
+            <text x="296" y="32" font-family="Montserrat,sans-serif" font-size="10" fill="#666">Y</text>
+            <!-- Eje Z alzado (altura) -->
+            <line x1="290" y1="250" x2="290" y2="480" stroke="#999" stroke-width="1" stroke-dasharray="4,3"/>
+            <text x="296" y="478" font-family="Montserrat,sans-serif" font-size="10" fill="#666">Z</text>
+            <!-- Eje X labels -->
+            <g id="x-axis-labels"></g>
+            <!-- Dynamic elements -->
+            <g id="diedrico-traces"></g>
+            <g id="diedrico-line"></g>
+            <g id="diedrico-intersection"></g>
+          </svg>
+          <div class="svg-legend">
+            <div class="legend-item"><div class="legend-line" style="background:#e53e3e"></div> Huella h (Planta)</div>
+            <div class="legend-item"><div class="legend-line" style="background:#c53030;border-top:2px dashed #c53030;background:none"></div> Huella v (Alzado)</div>
+            <div class="legend-item"><div class="legend-line" style="background:#3b82f6"></div> Proyección recta</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Punto de intersección</div>
+          </div>
+        </div>
+
+        <!-- Tabla de proyecciones -->
+        <div class="card" style="margin-top:16px">
+          <div class="card-title"><span class="dot" style="background:#8b5cf6"></span> Tabla de Trazas y Proyecciones</div>
+          <table class="info-table">
+            <thead>
+              <tr><th>Elemento</th><th>Vista</th><th>Descripción</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Huella h</strong></td><td>Planta (π₁)</td><td>Intersección del plano con π₁ (Z=0)</td></tr>
+              <tr><td><strong>Huella v</strong></td><td>Alzado (π₂)</td><td>Intersección del plano con π₂ (Y=0)</td></tr>
+              <tr><td><strong>r'</strong></td><td>Planta (π₁)</td><td>Proyección horizontal de la recta</td></tr>
+              <tr><td><strong>r''</strong></td><td>Alzado (π₂)</td><td>Proyección vertical de la recta</td></tr>
+              <tr><td><strong>P</strong></td><td>Ambas</td><td>Punto de intersección plano–recta</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= -->
+  <!-- PANEL 2: BÓVEDAS Y LUNETOS                              -->
+  <!-- ======================================================= -->
+  <section class="panel" id="panel-1" role="tabpanel" aria-labelledby="step-btn-1">
+    <div class="section-header">
+      <h2><span class="icon">🏛️</span> Bóvedas y Lunetos <span class="badge">Geometría de Arcos</span></h2>
+      <p>Selecciona el tipo de bóveda para visualizar su geometría, sección transversal y las relaciones dimensionales que la definen.</p>
+    </div>
+
+    <!-- Selector de tipo -->
+    <div class="vault-grid" role="listbox" aria-label="Tipos de bóveda">
+      <div class="vault-card selected" onclick="selectVault('canon')" role="option" aria-selected="true" tabindex="0">
+        <svg viewBox="0 0 120 80" width="100%" height="80">
+          <rect x="5" y="60" width="110" height="15" fill="#439441" rx="2"/>
+          <rect x="5" y="20" width="10" height="40" fill="#006837"/>
+          <rect x="105" y="20" width="10" height="40" fill="#006837"/>
+          <path d="M15 60 A50 40 0 0 1 105 60" fill="none" stroke="#8CC63E" stroke-width="4"/>
+          <path d="M15 55 L15 60 M105 55 L105 60" stroke="#006837" stroke-width="2"/>
+        </svg>
+        <h4>Bóveda de Cañón</h4>
+        <p>Semicilíndrica continua</p>
+      </div>
+      <div class="vault-card" onclick="selectVault('arista')" role="option" tabindex="0">
+        <svg viewBox="0 0 120 80" width="100%" height="80">
+          <rect x="5" y="60" width="110" height="15" fill="#439441" rx="2"/>
+          <rect x="5" y="20" width="10" height="40" fill="#006837"/>
+          <rect x="105" y="20" width="10" height="40" fill="#006837"/>
+          <rect x="55" y="20" width="10" height="40" fill="#006837" opacity="0.4"/>
+          <path d="M15 60 A25 35 0 0 1 65 60" fill="none" stroke="#8CC63E" stroke-width="3.5"/>
+          <path d="M55 60 A25 35 0 0 1 105 60" fill="none" stroke="#8CC63E" stroke-width="3.5"/>
+          <path d="M15 60 Q40 20 65 60" fill="none" stroke="#006837" stroke-width="2" stroke-dasharray="4,2"/>
+          <path d="M55 60 Q80 20 105 60" fill="none" stroke="#006837" stroke-width="2" stroke-dasharray="4,2"/>
+        </svg>
+        <h4>Bóveda de Arista</h4>
+        <p>Intersección de dos cañones</p>
+      </div>
+      <div class="vault-card" onclick="selectVault('luneto')" role="option" tabindex="0">
+        <svg viewBox="0 0 120 80" width="100%" height="80">
+          <rect x="5" y="60" width="110" height="15" fill="#439441" rx="2"/>
+          <rect x="5" y="20" width="10" height="40" fill="#006837"/>
+          <rect x="105" y="20" width="10" height="40" fill="#006837"/>
+          <path d="M15 60 A50 40 0 0 1 105 60" fill="#8CC63E" opacity="0.2" stroke="#8CC63E" stroke-width="3.5"/>
+          <path d="M40 60 A20 25 0 0 0 80 60" fill="#006837" opacity="0.3" stroke="#006837" stroke-width="2.5"/>
+          <line x1="40" y1="60" x2="40" y2="40" stroke="#c53030" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <line x1="80" y1="60" x2="80" y2="40" stroke="#c53030" stroke-width="1.5" stroke-dasharray="3,2"/>
+        </svg>
+        <h4>Luneto</h4>
+        <p>Arco sobre bóveda mayor</p>
+      </div>
+      <div class="vault-card" onclick="selectVault('cruceria')" role="option" tabindex="0">
+        <svg viewBox="0 0 120 80" width="100%" height="80">
+          <rect x="5" y="65" width="110" height="12" fill="#439441" rx="2"/>
+          <line x1="60" y1="20" x2="15" y2="65" stroke="#003E7E" stroke-width="3"/>
+          <line x1="60" y1="20" x2="105" y2="65" stroke="#003E7E" stroke-width="3"/>
+          <line x1="60" y1="20" x2="60" y2="65" stroke="#0F385A" stroke-width="2" stroke-dasharray="3,2"/>
+          <path d="M15 65 Q37 30 60 20" fill="none" stroke="#8CC63E" stroke-width="2.5"/>
+          <path d="M105 65 Q83 30 60 20" fill="none" stroke="#8CC63E" stroke-width="2.5"/>
+          <circle cx="60" cy="20" r="4" fill="#f59e0b"/>
+        </svg>
+        <h4>Bóveda de Crucería</h4>
+        <p>Nervios y plementería</p>
+      </div>
+      <div class="vault-card" onclick="selectVault('vaida')" role="option" tabindex="0">
+        <svg viewBox="0 0 120 80" width="100%" height="80">
+          <rect x="5" y="65" width="110" height="12" fill="#439441" rx="2"/>
+          <path d="M15 65 A55 55 0 0 1 105 65" fill="#8CC63E" opacity="0.25" stroke="#8CC63E" stroke-width="3"/>
+          <path d="M60 65 L60 20" stroke="#006837" stroke-width="1.5" stroke-dasharray="4,2"/>
+          <path d="M15 65 Q60 30 105 65" fill="none" stroke="#006837" stroke-width="2"/>
+          <ellipse cx="60" cy="65" rx="45" ry="8" fill="none" stroke="#439441" stroke-width="1.5" stroke-dasharray="3,2"/>
+        </svg>
+        <h4>Bóveda Vaída</h4>
+        <p>Esfera sobre cuadrado</p>
+      </div>
+      <div class="vault-card" onclick="selectVault('esferica')" role="option" tabindex="0">
+        <svg viewBox="0 0 120 80" width="100%" height="80">
+          <rect x="5" y="65" width="110" height="12" fill="#439441" rx="2"/>
+          <path d="M15 65 A50 50 0 0 1 105 65" fill="#8CC63E" opacity="0.25" stroke="#8CC63E" stroke-width="3.5"/>
+          <line x1="60" y1="65" x2="60" y2="15" stroke="#006837" stroke-width="1.5" stroke-dasharray="4,2"/>
+          <line x1="60" y1="15" x2="15" y2="65" stroke="#c53030" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <line x1="60" y1="15" x2="105" y2="65" stroke="#c53030" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <circle cx="60" cy="15" r="3" fill="#f59e0b"/>
+        </svg>
+        <h4>Cúpula / Media Esfera</h4>
+        <p>Superficie de revolución</p>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:20px">
+      <!-- Controles -->
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title"><span class="dot"></span> Parámetros Geométricos</div>
+          <div class="control-group">
+            <label for="vLuz" class="tip" data-tip="Distancia entre apoyos de la bóveda (metros)">Luz (L) en metros</label>
+            <div class="slider-row">
+              <input type="range" id="vLuz" min="2" max="30" step="0.5" value="10" oninput="syncSlider(this,'vLuzV'); actualizarBoveda()">
+              <span class="slider-val" id="vLuzV">10</span>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="vFlecha" class="tip" data-tip="Altura máxima de la bóveda sobre el arranque">Flecha (f) en metros</label>
+            <div class="slider-row">
+              <input type="range" id="vFlecha" min="1" max="15" step="0.5" value="5" oninput="syncSlider(this,'vFlechaV'); actualizarBoveda()">
+              <span class="slider-val" id="vFlechaV">5</span>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="vEspesor" class="tip" data-tip="Grosor del muro o nervio">Espesor (e) en metros</label>
+            <div class="slider-row">
+              <input type="range" id="vEspesor" min="0.3" max="3" step="0.1" value="0.6" oninput="syncSlider(this,'vEspesorV'); actualizarBoveda()">
+              <span class="slider-val" id="vEspesorV">0.6</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Datos calculados -->
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:#f59e0b"></span> Propiedades Calculadas</div>
+          <div class="result-grid">
+            <div class="result-box"><div class="result-label">Radio (R)</div><div class="result-value" id="bv-radio">—</div></div>
+            <div class="result-box"><div class="result-label">Flecha/Luz</div><div class="result-value" id="bv-ratio">—</div></div>
+            <div class="result-box"><div class="result-label">Tipo Arco</div><div class="result-value" id="bv-tipo">—</div></div>
+          </div>
+          <div class="result-box" style="margin-top:10px">
+            <div class="result-label">Longitud del Arco</div>
+            <div class="result-value" id="bv-longitud">—</div>
+          </div>
+          <div class="result-box" style="margin-top:10px">
+            <div class="result-label">Área de la Sección</div>
+            <div class="result-value" id="bv-area">—</div>
+          </div>
+          <div class="formula-box" style="margin-top:12px">
+            <div id="bv-formula">R = L²/(8f) + f/2</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SVG Bóveda -->
+      <div>
+        <div class="svg-wrap">
+          <svg id="svg-boveda" viewBox="0 0 560 440" xmlns="http://www.w3.org/2000/svg">
+            <!-- Fondo -->
+            <rect width="560" height="440" fill="#fafafa"/>
+            <!-- Título dinámico -->
+            <text id="bv-titulo" x="280" y="28" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="13" fill="#006837" font-weight="700">Bóveda de Cañón – Sección Transversal</text>
+            <!-- Dynamic geometry -->
+            <g id="boveda-geo"></g>
+            <!-- Annotations -->
+            <g id="boveda-annot"></g>
+          </svg>
+          <div class="svg-legend" id="boveda-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#8CC63E"></div> Intradós</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#006837"></div> Extradós</div>
+            <div class="legend-item"><div class="legend-line" style="background:#c53030;height:2px;border-top:2px dashed #c53030;background:none"></div> Arista/Intersección</div>
+          </div>
+        </div>
+
+        <!-- Descripción tipo de bóveda -->
+        <div class="card" style="margin-top:16px">
+          <div class="card-title"><span class="dot" style="background:#8b5cf6"></span> Descripción Geométrica</div>
+          <p id="bv-descripcion" style="font-size:.88rem;line-height:1.7;color:var(--texto-suave)">
+            La <strong>bóveda de cañón</strong> es una superficie cilíndrica generada por el desplazamiento de un arco (generatriz) a lo largo de una directriz recta. Su sección transversal es un arco de círculo. Es la forma más simple de cubierta abovedada.
+          </p>
+          <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px" id="bv-tags">
+            <span class="case-tag">Superficie cilíndrica</span>
+            <span class="case-tag">Arco generatriz</span>
+            <span class="case-tag">Directriz recta</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= -->
+  <!-- PANEL 3: INTERSECCIONES CON SÓLIDOS                     -->
+  <!-- ======================================================= -->
+  <section class="panel" id="panel-2" role="tabpanel" aria-labelledby="step-btn-2">
+    <div class="section-header">
+      <h2><span class="icon">🔷</span> Intersecciones con Sólidos <span class="badge">Secciones Planas</span></h2>
+      <p>Selecciona un sólido geométrico y posiciona el plano cortante. El simulador muestra la sección resultante y sus propiedades.</p>
+    </div>
+
+    <div class="grid-2">
+      <!-- Controles -->
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title"><span class="dot"></span> Selección de Sólido</div>
+          <div class="solid-grid" role="listbox" aria-label="Tipo de sólido">
+            <button class="solid-btn selected" onclick="selectSolid('cubo')" aria-selected="true">⬛ Cubo</button>
+            <button class="solid-btn" onclick="selectSolid('cilindro')">🔴 Cilindro</button>
+            <button class="solid-btn" onclick="selectSolid('cono')">🔺 Cono</button>
+            <button class="solid-btn" onclick="selectSolid('esfera')">⚪ Esfera</button>
+            <button class="solid-btn" onclick="selectSolid('prisma')">🔷 Prisma</button>
+            <button class="solid-btn" onclick="selectSolid('piramide')">🏔️ Pirámide</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title"><span class="dot" style="background:#3b82f6"></span> Plano de Corte</div>
+          <div class="control-group">
+            <label for="sAngle" class="tip" data-tip="Ángulo del plano de corte respecto al eje vertical (0° = horizontal)">Ángulo α (grados)</label>
+            <div class="slider-row">
+              <input type="range" id="sAngle" min="0" max="85" step="5" value="0" oninput="syncSlider(this,'vAngle'); actualizarSolido()">
+              <span class="slider-val" id="vAngle">0°</span>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="sHeight" class="tip" data-tip="Posición del plano a lo largo del eje del sólido (%)">Posición del corte (%)</label>
+            <div class="slider-row">
+              <input type="range" id="sHeight" min="10" max="90" step="5" value="50" oninput="syncSlider(this,'vHeight',true); actualizarSolido()">
+              <span class="slider-val" id="vHeight">50%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sección resultante -->
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:#f59e0b"></span> Sección Resultante</div>
+          <div class="result-box">
+            <div class="result-label">Tipo de sección</div>
+            <div class="result-value" id="sec-tipo" style="font-size:1rem">Cuadrado</div>
+          </div>
+          <div class="result-grid" style="margin-top:10px">
+            <div class="result-box"><div class="result-label">Área</div><div class="result-value" id="sec-area">—</div></div>
+            <div class="result-box"><div class="result-label">Perímetro</div><div class="result-value" id="sec-perimetro">—</div></div>
+            <div class="result-box"><div class="result-label">Dimensión</div><div class="result-value" id="sec-dim">—</div></div>
+          </div>
+          <div class="formula-box" style="margin-top:12px">
+            <span id="sec-formula" class="eq">A = a²</span>
+          </div>
+          <div class="alert alert-ok show" id="sec-alert" style="margin-top:10px">
+            ℹ️ Sección horizontal: figura de máxima área
+          </div>
+        </div>
+      </div>
+
+      <!-- Visualización isométrica -->
+      <div>
+        <div class="svg-wrap">
+          <canvas id="canvas-solido" width="560" height="420" style="display:block;width:100%;height:auto;background:#fafafa"></canvas>
+          <div class="svg-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:rgba(0,104,55,0.6)"></div> Sólido</div>
+            <div class="legend-item"><div class="legend-dot" style="background:rgba(59,130,246,0.5)"></div> Plano de corte</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Sección resultante</div>
+          </div>
+        </div>
+
+        <!-- Tabla de secciones por ángulo -->
+        <div class="card" style="margin-top:16px">
+          <div class="card-title"><span class="dot" style="background:#8b5cf6"></span> Secciones según Ángulo (Cónicas)</div>
+          <table class="info-table">
+            <thead>
+              <tr><th>Ángulo α</th><th>Sección en Cono</th><th>Aplicación</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>0° (horizontal)</td><td><strong>Círculo</strong></td><td>Cúpula circular</td></tr>
+              <tr><td>0° – β (base)</td><td><strong>Elipse</strong></td><td>Arco elíptico</td></tr>
+              <tr><td>= ángulo generatriz</td><td><strong>Parábola</strong></td><td>Arco parabólico</td></tr>
+              <tr><td>mayor que generatriz</td><td><strong>Hipérbola</strong></td><td>Sagrada Familia</td></tr>
+              <tr><td>Por el vértice</td><td>Triángulo (2 generatrices)</td><td>Geometría pura</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= -->
+  <!-- PANEL 4: CASOS DE ESTUDIO                               -->
+  <!-- ======================================================= -->
+  <section class="panel" id="panel-3" role="tabpanel" aria-labelledby="step-btn-3">
+    <div class="section-header">
+      <h2><span class="icon">🏗️</span> Casos de Estudio Arquitectónicos <span class="badge">Arquitectura Real</span></h2>
+      <p>Análisis geométrico de obras icónicas donde los conceptos de geometría descriptiva son fundamentales.</p>
+    </div>
+
+    <!-- Sub-tabs -->
+    <div class="sub-tabs" role="tablist">
+      <button class="sub-tab active" onclick="selectCase(0)">🏛️ Panteón de Roma</button>
+      <button class="sub-tab" onclick="selectCase(1)">🕌 Santa Sofía</button>
+      <button class="sub-tab" onclick="selectCase(2)">⛪ Catedral Gótica</button>
+      <button class="sub-tab" onclick="selectCase(3)">✦ Sagrada Familia</button>
+    </div>
+
+    <!-- CASO 0: PANTEÓN -->
+    <div id="case-0" class="case-panel">
+      <div class="grid-2c">
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="case-header" style="border-radius:calc(var(--radio) - 2px) calc(var(--radio) - 2px) 0 0;margin:-20px -20px 16px">
+              <h3>Panteón de Roma</h3>
+              <span>Roma, Italia · 118–125 d.C. · Arq. Apolodoro de Damasco (atrib.)</span>
+            </div>
+            <p>El Panteón es el edificio romano mejor conservado. Su cúpula de hormigón sin armar tiene 43.3 m de diámetro, igual a su altura total interior: una <strong>esfera perfecta</strong> inscrita en el cilindro.</p>
+            <p>El <strong>óculo</strong> de 8.8 m de diámetro en el vértice genera un cilindro de luz que atraviesa la semiesfera, creando una intersección circular perfecta.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+              <span class="case-tag">Semiesfera</span><span class="case-tag">Cilindro</span>
+              <span class="case-tag">Casetones</span><span class="case-tag">Óculo</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span> Análisis Geométrico</div>
+            <table class="info-table">
+              <thead><tr><th>Parámetro</th><th>Valor</th></tr></thead>
+              <tbody>
+                <tr><td>Diámetro interior</td><td><strong>43.30 m</strong></td></tr>
+                <tr><td>Altura total</td><td><strong>43.30 m</strong></td></tr>
+                <tr><td>Radio de la esfera inscrita</td><td><strong>21.65 m</strong></td></tr>
+                <tr><td>Diámetro del óculo</td><td><strong>8.80 m</strong></td></tr>
+                <tr><td>Espesor cúpula (corona)</td><td><strong>1.20 m</strong></td></tr>
+                <tr><td>Espesor cúpula (arranque)</td><td><strong>6.40 m</strong></td></tr>
+                <tr><td>Relación f/L (flecha/luz)</td><td><strong>0.5 (semicírculo)</strong></td></tr>
+              </tbody>
+            </table>
+            <div class="formula-box" style="margin-top:12px">
+              <span class="eq">Esfera inscrita: R = L/2 = 43.3/2 = 21.65 m</span><br>
+              Volumen = (2/3)·π·R³ = 10,652 m³<br>
+              Superficie = 2·π·R² = 2,945 m²
+            </div>
+          </div>
+        </div>
+        <div class="svg-wrap">
+          <svg id="svg-pantheon" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+            <rect width="500" height="500" fill="#fafafa"/>
+            <!-- Cilindro del tambor -->
+            <rect x="80" y="220" width="340" height="220" fill="none" stroke="#9A999E" stroke-width="2" stroke-dasharray="6,3"/>
+            <!-- Muros exteriores -->
+            <rect x="80" y="220" width="30" height="220" fill="#c8b89a"/>
+            <rect x="390" y="220" width="30" height="220" fill="#c8b89a"/>
+            <!-- Cúpula semiesférica -->
+            <path d="M80 280 A170 165 0 0 1 420 280" fill="#d4c4a8" stroke="#006837" stroke-width="3"/>
+            <!-- Intradós -->
+            <path d="M110 280 A155 145 0 0 1 390 280" fill="#e8dcc8" stroke="#439441" stroke-width="2.5"/>
+            <!-- Esfera inscrita (guía) -->
+            <circle cx="250" cy="280" r="170" fill="none" stroke="#003E7E" stroke-width="1.5" stroke-dasharray="8,4" opacity="0.6"/>
+            <!-- Óculo -->
+            <ellipse cx="250" cy="135" rx="44" ry="12" fill="none" stroke="#c53030" stroke-width="3"/>
+            <line x1="206" y1="135" x2="206" y2="280" stroke="#c53030" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <line x1="294" y1="135" x2="294" y2="280" stroke="#c53030" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <!-- Casetones (simplificados) -->
+            <g fill="none" stroke="#8b7355" stroke-width="1" opacity="0.6">
+              <rect x="165" y="185" width="40" height="30" rx="3"/>
+              <rect x="220" y="165" width="40" height="30" rx="3"/>
+              <rect x="275" y="185" width="40" height="30" rx="3"/>
+              <rect x="135" y="225" width="40" height="30" rx="3"/>
+              <rect x="195" y="215" width="40" height="30" rx="3"/>
+              <rect x="255" y="215" width="40" height="30" rx="3"/>
+              <rect x="315" y="225" width="40" height="30" rx="3"/>
+            </g>
+            <!-- Cotas -->
+            <line x1="58" y1="280" x2="58" y2="135" stroke="#f59e0b" stroke-width="2"/>
+            <line x1="52" y1="135" x2="64" y2="135" stroke="#f59e0b" stroke-width="2"/>
+            <line x1="52" y1="280" x2="64" y2="280" stroke="#f59e0b" stroke-width="2"/>
+            <text x="24" y="215" font-family="Open Sans,sans-serif" font-size="10" fill="#f59e0b" font-weight="700">R=21.6m</text>
+            <!-- Diámetro -->
+            <line x1="80" y1="460" x2="420" y2="460" stroke="#3b82f6" stroke-width="2"/>
+            <line x1="80" y1="455" x2="80" y2="465" stroke="#3b82f6" stroke-width="2"/>
+            <line x1="420" y1="455" x2="420" y2="465" stroke="#3b82f6" stroke-width="2"/>
+            <text x="210" y="478" font-family="Open Sans,sans-serif" font-size="11" fill="#3b82f6" font-weight="700">43.30 m</text>
+            <!-- Óculo label -->
+            <text x="310" y="128" font-family="Open Sans,sans-serif" font-size="10" fill="#c53030" font-weight="700">Óculo Ø8.8m</text>
+            <!-- Etiqueta esfera -->
+            <text x="340" y="258" font-family="Montserrat,sans-serif" font-size="9" fill="#003E7E">Esfera</text>
+            <text x="330" y="270" font-family="Montserrat,sans-serif" font-size="9" fill="#003E7E">inscrita</text>
+            <!-- Título -->
+            <text x="250" y="24" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="13" fill="#006837" font-weight="700">Sección del Panteón de Roma</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- CASO 1: SANTA SOFÍA -->
+    <div id="case-1" class="case-panel" style="display:none">
+      <div class="grid-2c">
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="case-header" style="border-radius:calc(var(--radio) - 2px) calc(var(--radio) - 2px) 0 0;margin:-20px -20px 16px;background:linear-gradient(135deg,#0F385A,#003E7E)">
+              <h3>Santa Sofía de Constantinopla</h3>
+              <span>Estambul, Turquía · 532–537 d.C. · Isidoro de Mileto y Antemio de Tralles</span>
+            </div>
+            <p>La gran cúpula de 31.87 m de diámetro descansa sobre <strong>pechinas</strong>: triángulos esféricos que hacen la transición del cuadrado (planta) al círculo (base de la cúpula). Es el ejemplo canónico de bóveda sobre planta cuadrada.</p>
+            <p>Las <strong>semidúpulas</strong> en los extremos crean una forma de trébol en planta, generando una secuencia de intersecciones esféricas continuas.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+              <span class="case-tag">Pechinas</span><span class="case-tag">Cúpula sobre cuadrado</span>
+              <span class="case-tag">Semidúpulas</span><span class="case-tag">Tambor con ventanas</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot" style="background:#003E7E"></span> Análisis Geométrico</div>
+            <table class="info-table">
+              <thead><tr><th>Parámetro</th><th>Valor</th></tr></thead>
+              <tbody>
+                <tr><td>Diámetro cúpula principal</td><td><strong>31.87 m</strong></td></tr>
+                <tr><td>Altura total interior</td><td><strong>55.60 m</strong></td></tr>
+                <tr><td>Tamaño del cuadrado base</td><td><strong>31.87 × 31.87 m</strong></td></tr>
+                <tr><td>Pechinas (triángulos esféricos)</td><td><strong>4 unidades</strong></td></tr>
+                <tr><td>Semidúpulas laterales</td><td><strong>2 (Ø ~15 m)</strong></td></tr>
+                <tr><td>Ventanas en tambor</td><td><strong>40 ventanas</strong></td></tr>
+              </tbody>
+            </table>
+            <div class="formula-box" style="margin-top:12px">
+              <span class="eq">Pechina = segmento esférico triangular</span><br>
+              R_pechina = R_cúpula = 15.94 m<br>
+              Diagonal cuadrado = R√2 = 22.53 m
+            </div>
+          </div>
+        </div>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+            <rect width="500" height="500" fill="#fafafa"/>
+            <text x="250" y="24" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="13" fill="#003E7E" font-weight="700">Santa Sofía – Sistema de Pechinas</text>
+            <!-- Cuadrado base -->
+            <rect x="100" y="180" width="300" height="250" fill="#d4c4a8" stroke="#8b7355" stroke-width="2"/>
+            <!-- Arcos torales (4) -->
+            <path d="M100 180 A150 150 0 0 1 400 180" fill="none" stroke="#006837" stroke-width="4"/>
+            <!-- Pechinas (4 esquinas) -->
+            <path d="M100 180 Q100 330 250 330 Q250 180 100 180" fill="#b8a898" stroke="#c53030" stroke-width="2" opacity="0.7"/>
+            <path d="M400 180 Q400 330 250 330 Q250 180 400 180" fill="#b8a898" stroke="#c53030" stroke-width="2" opacity="0.7"/>
+            <!-- Tambor -->
+            <ellipse cx="250" cy="180" rx="150" ry="20" fill="none" stroke="#003E7E" stroke-width="2" stroke-dasharray="5,3"/>
+            <!-- Cúpula principal (sección) -->
+            <path d="M100 180 A150 120 0 0 1 400 180" fill="#e0d4c0" stroke="#003E7E" stroke-width="3"/>
+            <!-- Semidúpulas -->
+            <path d="M100 255 A75 70 0 0 0 100 360" fill="#d0c8b8" stroke="#439441" stroke-width="2.5"/>
+            <path d="M400 255 A75 70 0 0 1 400 360" fill="#d0c8b8" stroke="#439441" stroke-width="2.5"/>
+            <!-- Labels -->
+            <text x="152" y="300" font-family="Open Sans,sans-serif" font-size="9" fill="#c53030" font-weight="700">Pechina</text>
+            <text x="320" y="300" font-family="Open Sans,sans-serif" font-size="9" fill="#c53030" font-weight="700">Pechina</text>
+            <text x="215" y="155" font-family="Open Sans,sans-serif" font-size="9" fill="#003E7E" font-weight="700">Cúpula</text>
+            <text x="200" y="168" font-family="Open Sans,sans-serif" font-size="9" fill="#003E7E">Ø 31.87 m</text>
+            <text x="60" y="310" font-family="Open Sans,sans-serif" font-size="9" fill="#439441" font-weight="700">Semi-</text>
+            <text x="57" y="322" font-family="Open Sans,sans-serif" font-size="9" fill="#439441" font-weight="700">cúpula</text>
+            <!-- Altura total -->
+            <line x1="440" y1="180" x2="440" y2="430" stroke="#f59e0b" stroke-width="2"/>
+            <line x1="434" y1="180" x2="446" y2="180" stroke="#f59e0b" stroke-width="2"/>
+            <line x1="434" y1="430" x2="446" y2="430" stroke="#f59e0b" stroke-width="2"/>
+            <text x="452" y="310" font-family="Open Sans,sans-serif" font-size="9" fill="#f59e0b" font-weight="700">55.6m</text>
+            <!-- Diagonal -->
+            <line x1="100" y1="430" x2="400" y2="430" stroke="#3b82f6" stroke-width="2"/>
+            <text x="215" y="450" font-family="Open Sans,sans-serif" font-size="10" fill="#3b82f6" font-weight="700">31.87 m</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- CASO 2: CATEDRAL GÓTICA -->
+    <div id="case-2" class="case-panel" style="display:none">
+      <div class="grid-2c">
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="case-header" style="border-radius:calc(var(--radio) - 2px) calc(var(--radio) - 2px) 0 0;margin:-20px -20px 16px;background:linear-gradient(135deg,#2d3748,#4a5568)">
+              <h3>Catedral Gótica – Bóvedas de Crucería</h3>
+              <span>Europa · S. XII–XVI · Anónimos maestros canteros</span>
+            </div>
+            <p>El gótico resuelve el problema de la <strong>intersección de bóvedas de cañón de distinto radio</strong> mediante el arco apuntado: permite igualar alturas con luces diferentes, manteniendo la clave al mismo nivel.</p>
+            <p>Los <strong>nervios de crucería</strong> son las aristas de intersección de las superficies de las bóvedas, convertidas en elementos estructurales y decorativos.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+              <span class="case-tag">Arco apuntado</span><span class="case-tag">Nervios</span>
+              <span class="case-tag">Plementería</span><span class="case-tag">Clave</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot" style="background:#2d3748"></span> Principio Geométrico del Arco Apuntado</div>
+            <p style="font-size:.83rem;color:var(--texto-suave);margin-bottom:10px">El arco apuntado se forma con dos arcos de círculo de radio R que se cruzan sobre la clave, formando un ángulo α (ángulo de apuntamiento).</p>
+            <table class="info-table">
+              <thead><tr><th>Tipo</th><th>Relación R/L</th><th>Apuntamiento</th></tr></thead>
+              <tbody>
+                <tr><td>Terciado (1/3)</td><td>R = L</td><td>Muy apuntado</td></tr>
+                <tr><td>Cuartado (1/4)</td><td>R = 3L/4</td><td>Moderado</td></tr>
+                <tr><td>Semicircular</td><td>R = L/2</td><td>Cero (románico)</td></tr>
+                <tr><td>Escarzano</td><td>R &gt; L/2</td><td>Negativo (rebajado)</td></tr>
+              </tbody>
+            </table>
+            <div class="formula-box" style="margin-top:10px">
+              <span class="eq">Flecha: f = √(R² - (L/2)²) + R - L/2·tan(α/2)</span><br>
+              Nervio diagonal: d = L·√2
+            </div>
+          </div>
+        </div>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 500 480" xmlns="http://www.w3.org/2000/svg">
+            <rect width="500" height="480" fill="#fafafa"/>
+            <text x="250" y="24" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="13" fill="#2d3748" font-weight="700">Bóveda de Crucería – Vista Axonométrica</text>
+            <!-- Planta cuadrangular (base) -->
+            <rect x="120" y="340" width="240" height="120" fill="none" stroke="#8b7355" stroke-width="2" stroke-dasharray="5,3"/>
+            <!-- Nervios diagonales (cruceros) -->
+            <line x1="120" y1="460" x2="360" y2="340" stroke="#003E7E" stroke-width="4" stroke-linecap="round"/>
+            <line x1="360" y1="460" x2="120" y2="340" stroke="#003E7E" stroke-width="4" stroke-linecap="round"/>
+            <!-- Nervios formeros (perimetrales) -->
+            <path d="M120 460 Q120 280 240 240" fill="none" stroke="#2d3748" stroke-width="3"/>
+            <path d="M360 460 Q360 280 240 240" fill="none" stroke="#2d3748" stroke-width="3"/>
+            <path d="M120 340 Q120 260 240 240" fill="none" stroke="#2d3748" stroke-width="3"/>
+            <path d="M360 340 Q360 260 240 240" fill="none" stroke="#2d3748" stroke-width="3"/>
+            <!-- Nervio longitudinal -->
+            <path d="M120 400 Q130 300 240 240" fill="none" stroke="#439441" stroke-width="2.5" stroke-dasharray="5,3"/>
+            <path d="M360 400 Q350 300 240 240" fill="none" stroke="#439441" stroke-width="2.5" stroke-dasharray="5,3"/>
+            <!-- Plementería (relleno triangular) -->
+            <path d="M120 460 Q180 340 240 240" fill="#d4c4a8" opacity="0.35" stroke="none"/>
+            <path d="M360 460 Q300 340 240 240" fill="#b8a898" opacity="0.35" stroke="none"/>
+            <path d="M120 340 Q180 290 240 240" fill="#c8b8a0" opacity="0.35" stroke="none"/>
+            <path d="M360 340 Q300 290 240 240" fill="#d8c8b0" opacity="0.35" stroke="none"/>
+            <!-- Clave de bóveda -->
+            <circle cx="240" cy="240" r="12" fill="#f59e0b" stroke="#fff" stroke-width="2"/>
+            <text x="258" y="237" font-family="Open Sans,sans-serif" font-size="9" fill="#7d5a00" font-weight="700">Clave</text>
+            <!-- Ménsulas -->
+            <circle cx="120" cy="460" r="6" fill="#006837"/>
+            <circle cx="360" cy="460" r="6" fill="#006837"/>
+            <circle cx="120" cy="340" r="6" fill="#006837"/>
+            <circle cx="360" cy="340" r="6" fill="#006837"/>
+            <!-- Labels nervios -->
+            <text x="165" y="335" font-family="Open Sans,sans-serif" font-size="9" fill="#003E7E" font-weight="700">Nervio diagonal</text>
+            <text x="70" y="400" font-family="Open Sans,sans-serif" font-size="9" fill="#2d3748" transform="rotate(-75, 80, 400)">Formero</text>
+            <text x="160" y="305" font-family="Open Sans,sans-serif" font-size="9" fill="#439441">Tercelete</text>
+            <!-- Plementería label -->
+            <text x="178" y="375" font-family="Open Sans,sans-serif" font-size="9" fill="#8b7355">Plem.</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- CASO 3: SAGRADA FAMILIA -->
+    <div id="case-3" class="case-panel" style="display:none">
+      <div class="grid-2c">
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="case-header" style="border-radius:calc(var(--radio) - 2px) calc(var(--radio) - 2px) 0 0;margin:-20px -20px 16px;background:linear-gradient(135deg,#7c3aed,#5b21b6)">
+              <h3>Sagrada Família – Superficies Regladas</h3>
+              <span>Barcelona, España · 1882–presente · Antoni Gaudí</span>
+            </div>
+            <p>Gaudí revolucionó la arquitectura utilizando <strong>superficies regladas</strong> (hiperboloides, paraboloides hiperbólicos y helicoïdes) obtenidas como intersecciones de planos con cuádricas. Toda la estructura puede generarse con rectas.</p>
+            <p>Los pilares son <strong>hiperboloides de revolución</strong>, las naves son paraboloides hiperbólicos, y las torres son hiperboloides. La geometría permite una construcción precisa con piezas prefabricadas.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+              <span class="case-tag">Hiperboloide</span><span class="case-tag">Paraboloide hiperbólico</span>
+              <span class="case-tag">Superficies regladas</span><span class="case-tag">Catenaria</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot" style="background:#7c3aed"></span> Geometría de las Superficies</div>
+            <table class="info-table">
+              <thead><tr><th>Elemento</th><th>Superficie</th><th>Sección por plano H</th></tr></thead>
+              <tbody>
+                <tr><td>Pilares</td><td>Hiperboloide</td><td>Hipérbola / Elipse</td></tr>
+                <tr><td>Naves</td><td>Paraboloide hiperbólico</td><td>Hipérbola / Parábola</td></tr>
+                <tr><td>Torres</td><td>Hiperboloide de revolución</td><td>Círculo / Hipérbola</td></tr>
+                <tr><td>Arcos</td><td>Catenaria invertida</td><td>Curva trascendente</td></tr>
+                <tr><td>Rosetones</td><td>Cuádricas elípticas</td><td>Elipse / Círculo</td></tr>
+              </tbody>
+            </table>
+            <div class="formula-box" style="margin-top:12px">
+              <span class="eq">Hiperboloide: x²/a² + y²/b² - z²/c² = 1</span><br>
+              Paraboloide hip.: z = x²/a² - y²/b²<br>
+              Catenaria: y = a·cosh(x/a)
+            </div>
+          </div>
+        </div>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 500 480" xmlns="http://www.w3.org/2000/svg">
+            <rect width="500" height="480" fill="#1a1a2e"/>
+            <text x="250" y="26" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="13" fill="#8CC63E" font-weight="700">Hiperboloide de Revolución (pilar)</text>
+            <!-- Hiperboloide – generatrices -->
+            <defs>
+              <linearGradient id="hGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.1"/>
+                <stop offset="50%" stop-color="#7c3aed" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.1"/>
+              </linearGradient>
+            </defs>
+            <!-- Perfil exterior del hiperboloide -->
+            <path d="M210 60 Q170 250 210 440 Q250 480 290 440 Q330 250 290 60 Z" fill="url(#hGrad)" stroke="#7c3aed" stroke-width="2.5"/>
+            <!-- Líneas generatrices (rectas) -->
+            <line x1="210" y1="60" x2="290" y2="440" stroke="#8CC63E" stroke-width="1" opacity="0.6"/>
+            <line x1="225" y1="60" x2="275" y2="440" stroke="#8CC63E" stroke-width="1" opacity="0.5"/>
+            <line x1="240" y1="60" x2="260" y2="440" stroke="#8CC63E" stroke-width="1" opacity="0.5"/>
+            <line x1="255" y1="60" x2="245" y2="440" stroke="#8CC63E" stroke-width="1" opacity="0.5"/>
+            <line x1="270" y1="60" x2="230" y2="440" stroke="#8CC63E" stroke-width="1" opacity="0.5"/>
+            <line x1="285" y1="60" x2="215" y2="440" stroke="#8CC63E" stroke-width="1" opacity="0.5"/>
+            <line x1="290" y1="60" x2="210" y2="440" stroke="#8CC63E" stroke-width="1" opacity="0.6"/>
+            <!-- Segunda familia de generatrices -->
+            <line x1="210" y1="60" x2="275" y2="250" stroke="#f59e0b" stroke-width="0.8" opacity="0.4"/>
+            <line x1="290" y1="60" x2="215" y2="250" stroke="#f59e0b" stroke-width="0.8" opacity="0.4"/>
+            <!-- Cortes horizontales (elipses) -->
+            <ellipse cx="250" cy="60" rx="40" ry="8" fill="none" stroke="#3b82f6" stroke-width="2"/>
+            <ellipse cx="250" cy="170" rx="18" ry="5" fill="none" stroke="#f59e0b" stroke-width="2"/>
+            <ellipse cx="250" cy="250" rx="15" ry="4" fill="none" stroke="#8CC63E" stroke-width="2.5"/>
+            <ellipse cx="250" cy="330" rx="18" ry="5" fill="none" stroke="#f59e0b" stroke-width="2"/>
+            <ellipse cx="250" cy="440" rx="40" ry="8" fill="none" stroke="#3b82f6" stroke-width="2"/>
+            <!-- Labels -->
+            <text x="300" y="65" font-family="Open Sans,sans-serif" font-size="9" fill="#3b82f6">Sección circular</text>
+            <text x="272" y="255" font-family="Open Sans,sans-serif" font-size="9" fill="#8CC63E">Garganta (mín.)</text>
+            <text x="300" y="173" font-family="Open Sans,sans-serif" font-size="9" fill="#f59e0b">Sección elíptica</text>
+            <text x="130" y="180" font-family="Open Sans,sans-serif" font-size="9" fill="#8CC63E">Generatrices</text>
+            <text x="130" y="192" font-family="Open Sans,sans-serif" font-size="9" fill="#8CC63E">(rectas)</text>
+            <text x="56" y="250" font-family="Open Sans,sans-serif" font-size="9" fill="#f59e0b">Segunda</text>
+            <text x="52" y="262" font-family="Open Sans,sans-serif" font-size="9" fill="#f59e0b">familia</text>
+            <!-- Eje -->
+            <line x1="250" y1="50" x2="250" y2="455" stroke="#fff" stroke-width="1" stroke-dasharray="6,4" opacity="0.3"/>
+            <text x="260" y="48" font-family="Open Sans,sans-serif" font-size="9" fill="#fff" opacity="0.6">Eje</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gráfico comparativo -->
+    <div class="card" style="margin-top:24px">
+      <div class="card-title"><span class="dot"></span> Comparativa de Sistemas Abovedados (Relación Flecha/Luz)</div>
+      <canvas id="chart-casos" height="80"></canvas>
+    </div>
+  </section>
+
+</main>
+
+<!-- ====== MODAL: INSTRUCCIONES / RÚBRICA / REFERENCIAS / EQUIPO ====== -->
+<div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title"
+     onclick="if(event.target===this) cerrarModal()">
+  <div class="modal">
+
+    <!-- Modal Header -->
+    <div class="modal-header">
+      <img class="modal-header-logo"
+           src="https://virtual.unphu.edu.do/pluginfile.php/1/core_admin/logo/0x200/1767122309/Logo-Unphu-alta-resolucion.jpg"
+           alt="UNPHU" onerror="this.style.display='none'"/>
+      <div class="modal-header-text">
+        <h2 id="modal-title">Simulador de Geometría Descriptiva</h2>
+        <p>Taller Artefactos Educativos con IA · Escuela de Arquitectura &amp; Artes · UNPHU</p>
+      </div>
+      <button class="modal-close" onclick="cerrarModal()" aria-label="Cerrar modal">✕</button>
+    </div>
+
+    <!-- Modal Tabs -->
+    <div class="modal-tabs" role="tablist">
+      <button class="modal-tab active" onclick="modalTab(0)" role="tab" aria-selected="true">📋 Instrucciones</button>
+      <button class="modal-tab" onclick="modalTab(1)" role="tab">📊 Rúbrica</button>
+      <button class="modal-tab" onclick="modalTab(2)" role="tab">📚 Referencias</button>
+      <button class="modal-tab" onclick="modalTab(3)" role="tab">👥 Equipo</button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="modal-body">
+
+      <!-- TAB 1: Instrucciones -->
+      <div class="modal-panel active" id="mtab-0">
+        <h3>🎯 Objetivo de Aprendizaje</h3>
+        <p>Este simulador permite explorar los conceptos fundamentales de <strong>Geometría Descriptiva</strong> aplicados a la arquitectura: intersecciones de planos y líneas en el sistema diédrico, análisis de bóvedas y lunetos, secciones de sólidos geométricos y casos de estudio de obras arquitectónicas reales.</p>
+
+        <h3 style="margin-top:20px">🗺️ Cómo usar el simulador</h3>
+
+        <div class="instr-step">
+          <div class="instr-num">1</div>
+          <div class="instr-content">
+            <h4>📐 Intersecciones de Planos y Líneas</h4>
+            <p>Ajusta los coeficientes del plano (a, b, c, d) y los puntos P₁ y P₂ de la recta usando los sliders. Haz clic en <strong>"⚡ Calcular"</strong> para obtener el punto de intersección. El sistema diédrico se actualiza en tiempo real mostrando huellas y proyecciones.</p>
+          </div>
+        </div>
+        <div class="instr-step">
+          <div class="instr-num">2</div>
+          <div class="instr-content">
+            <h4>🏛️ Bóvedas y Lunetos</h4>
+            <p>Selecciona el tipo de bóveda en la galería y modifica los parámetros de <strong>Luz (L)</strong>, <strong>Flecha (f)</strong> y <strong>Espesor (e)</strong>. La sección transversal se redibuja automáticamente con el radio, relación f/L y longitud de arco calculados.</p>
+          </div>
+        </div>
+        <div class="instr-step">
+          <div class="instr-num">3</div>
+          <div class="instr-content">
+            <h4>🔷 Intersecciones con Sólidos</h4>
+            <p>Elige un sólido geométrico y posiciona el plano de corte mediante el <strong>ángulo α</strong> y la <strong>posición (%)</strong>. La vista isométrica muestra en amarillo la sección resultante con su tipo (círculo, elipse, parábola, etc.) y propiedades calculadas.</p>
+          </div>
+        </div>
+        <div class="instr-step">
+          <div class="instr-num">4</div>
+          <div class="instr-content">
+            <h4>🏗️ Casos de Estudio Arquitectónicos</h4>
+            <p>Explora el análisis geométrico del <strong>Panteón de Roma</strong>, <strong>Santa Sofía</strong>, las <strong>Catedrales Góticas</strong> y la <strong>Sagrada Família</strong>. Cada caso incluye secciones técnicas con cotas reales y tabla comparativa de sistemas abovedados.</p>
+          </div>
+        </div>
+
+        <h3 style="margin-top:4px">⌨️ Atajos y funciones extra</h3>
+        <ul>
+          <li><strong>📄 Exportar PDF</strong> — Genera un informe PDF con todos los resultados y visualizaciones.</li>
+          <li><strong>🔄 Resetear</strong> — Restaura todos los parámetros a los valores por defecto.</li>
+          <li><strong>🌓 Modo oscuro/claro</strong> — Cambia el tema visual de la interfaz.</li>
+          <li><strong>Navegación por teclado</strong> — Usa ← → para navegar entre pestañas de pasos.</li>
+        </ul>
+      </div>
+
+      <!-- TAB 2: Rúbrica -->
+      <div class="modal-panel" id="mtab-1">
+        <h3>📊 Rúbrica de Evaluación</h3>
+        <p>Esta rúbrica evalúa el dominio de los conceptos de Geometría Descriptiva a través del uso del simulador y la entrega del trabajo colaborativo.</p>
+
+        <table class="rubric-table">
+          <thead>
+            <tr>
+              <th style="width:30%">Criterio</th>
+              <th>Excelente<br><span style="font-weight:400;font-size:.72rem">(4 pts)</span></th>
+              <th>Bueno<br><span style="font-weight:400;font-size:.72rem">(3 pts)</span></th>
+              <th>Regular<br><span style="font-weight:400;font-size:.72rem">(2 pts)</span></th>
+              <th>Insuficiente<br><span style="font-weight:400;font-size:.72rem">(1 pt)</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Intersecciones Plano-Recta</strong><br><span style="font-size:.75rem;color:var(--texto-suave)">Sistema Diédrico</span></td>
+              <td>Identifica correctamente todas las proyecciones y el punto de intersección con justificación teórica.</td>
+              <td>Calcula el punto de intersección con leves errores de interpretación gráfica.</td>
+              <td>Calcula parcialmente; confunde huellas h y v.</td>
+              <td>No logra interpretar el sistema diédrico.</td>
+            </tr>
+            <tr>
+              <td><strong>Geometría de Bóvedas</strong><br><span style="font-size:.75rem;color:var(--texto-suave)">Tipos y parámetros</span></td>
+              <td>Clasifica correctamente 6 tipos de bóvedas y relaciona los parámetros R, f/L con el tipo de arco.</td>
+              <td>Clasifica 4–5 tipos correctamente con pequeños errores en la fórmula del radio.</td>
+              <td>Clasifica 2–3 tipos; dificultades con la relación f/L.</td>
+              <td>No distingue los tipos de bóvedas.</td>
+            </tr>
+            <tr>
+              <td><strong>Secciones de Sólidos</strong><br><span style="font-size:.75rem;color:var(--texto-suave)">Secciones cónicas</span></td>
+              <td>Predice la sección resultante antes de calcular, justifica con curvas cónicas y sus ecuaciones.</td>
+              <td>Identifica correctamente el tipo de sección pero con dificultades en las ecuaciones.</td>
+              <td>Identifica la sección solo para ángulos horizontales (0°).</td>
+              <td>No relaciona el ángulo de corte con la sección resultante.</td>
+            </tr>
+            <tr>
+              <td><strong>Casos de Estudio</strong><br><span style="font-size:.75rem;color:var(--texto-suave)">Arquitectura real</span></td>
+              <td>Conecta los conceptos geométricos con las obras analizadas; cita datos métricos reales con precisión.</td>
+              <td>Identifica la geometría dominante de cada obra con una justificación adecuada.</td>
+              <td>Reconoce las obras pero con escasa conexión con los conceptos geométricos.</td>
+              <td>No establece relación entre geometría y arquitectura.</td>
+            </tr>
+            <tr>
+              <td><strong>Trabajo Colaborativo</strong><br><span style="font-size:.75rem;color:var(--texto-suave)">Proceso de equipo</span></td>
+              <td>Todos los integrantes participaron activamente; el prompt refleja síntesis colectiva de alto nivel.</td>
+              <td>Participación equilibrada con aportes diferenciados por integrante.</td>
+              <td>Uno o dos integrantes dominaron el proceso; poca distribución de roles.</td>
+              <td>No se evidencia trabajo en equipo.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="rubric-total">
+          <span>Puntuación total</span>
+          <span><span class="rubric-pts">/ 20 puntos</span> · Equivalencia: 20 pts = 100%</span>
+        </div>
+
+        <p style="margin-top:14px;font-size:.8rem;color:var(--texto-suave)">
+          <strong>Nota:</strong> La entrega individual en el Aula Virtual debe incluir: (1) el archivo HTML o enlace del artefacto, (2) el prompt final utilizado, y (3) los nombres de los compañeros del grupo.
+        </p>
+      </div>
+
+      <!-- TAB 3: Referencias -->
+      <div class="modal-panel" id="mtab-2">
+        <h3>📚 Referencias Bibliográficas</h3>
+        <p>Fuentes recomendadas para profundizar los temas cubiertos por este simulador, organizadas por módulo curricular.</p>
+
+        <h3 style="font-size:.88rem;margin-top:16px;margin-bottom:10px">📐 Geometría Descriptiva – Sistema Diédrico</h3>
+        <div class="ref-item">
+          <div class="ref-year">Monge, G. (1799)</div>
+          <p><strong>Géométrie Descriptive.</strong> Gauthier-Villars, París. <em>Obra fundacional del sistema diédrico de representación ortogonal.</em></p>
+        </div>
+        <div class="ref-item">
+          <div class="ref-year">Izquierdo Asensi, F. (2012)</div>
+          <p><strong>Geometría Descriptiva Superior y Aplicada.</strong> Thomson Paraninfo. ISBN: 978-84-9732-289-1. <em>Referencia clásica en español para intersecciones y secciones.</em></p>
+        </div>
+        <div class="ref-item">
+          <div class="ref-year">Taibo Fernández, Á. (1983)</div>
+          <p><strong>Geometría Descriptiva y sus Aplicaciones.</strong> Tórculo Edicións. <em>Exhaustivo tratamiento del sistema diédrico con aplicaciones en ingeniería y arquitectura.</em></p>
+        </div>
+
+        <h3 style="font-size:.88rem;margin-top:16px;margin-bottom:10px">🏛️ Bóvedas, Cúpulas y Geometría Arquitectónica</h3>
+        <div class="ref-item">
+          <div class="ref-year">Huerta Fernández, S. (2004)</div>
+          <p><strong>Arcos, bóvedas y cúpulas: Geometría y equilibrio en el cálculo tradicional de estructuras de fábrica.</strong> Instituto Juan de Herrera, Madrid. ISBN: 978-84-9728-003-8.</p>
+        </div>
+        <div class="ref-item">
+          <div class="ref-year">Heyman, J. (1999)</div>
+          <p><strong>El esqueleto de piedra: Mecánica de la arquitectura de fábrica.</strong> Instituto Juan de Herrera, Madrid. <em>Análisis estructural y geométrico de arcos y bóvedas góticas.</em></p>
+        </div>
+        <div class="ref-item">
+          <div class="ref-year">Fletcher, B. (2019)</div>
+          <p><strong>Sir Banister Fletcher's Global History of Architecture</strong> (21st ed.). Bloomsbury Academic. <em>Referencias históricas al Panteón, Santa Sofía y arquitectura gótica.</em></p>
+        </div>
+
+        <h3 style="font-size:.88rem;margin-top:16px;margin-bottom:10px">✦ Superficies Regladas y Geometría Moderna</h3>
+        <div class="ref-item">
+          <div class="ref-year">Zerbst, R. (1993)</div>
+          <p><strong>Antoni Gaudí: Obra completa.</strong> Taschen, Colonia. <em>Análisis exhaustivo de la geometría de la Sagrada Família: hiperboloides y paraboloides.</em></p>
+        </div>
+        <div class="ref-item">
+          <div class="ref-year">Burry, M. &amp; Burry, J. (2010)</div>
+          <p><strong>The New Mathematics of Architecture.</strong> Thames &amp; Hudson, Londres. <em>Superficies regladas, NURBS y su aplicación en arquitectura contemporánea.</em></p>
+        </div>
+      </div>
+
+      <!-- TAB 4: Equipo -->
+      <div class="modal-panel" id="mtab-3">
+        <h3>👥 Créditos del Equipo</h3>
+        <p>Este artefacto educativo fue desarrollado colaborativamente en el marco del <strong>Taller Artefactos Educativos con IA</strong>, asignatura Geometría Descriptiva, Escuela de Arquitectura &amp; Artes – UNPHU.</p>
+
+        <div class="team-grid">
+          <div class="team-card">
+            <div class="team-avatar" style="background:var(--verde-primario)">👤</div>
+            <div class="team-info">
+              <h4>Ascelli Suazo Herrera</h4>
+              <p style="font-style:italic;color:var(--verde-primario)">Grupo Colaborativo — Sala UNPHU</p>
+              <p>Taller: Artefactos Educativos con IA</p>
+              <span class="team-role">Líder de diseño / Prompt</span>
+            </div>
+          </div>
+          <div class="team-card">
+            <div class="team-avatar" style="background:var(--azul-oscuro)">👤</div>
+            <div class="team-info">
+              <h4>Nancy Paulino</h4>
+              <p style="font-style:italic;color:var(--azul-oscuro)">Grupo Colaborativo — Sala UNPHU</p>
+              <p>Taller: Artefactos Educativos con IA</p>
+              <span class="team-role" style="background:rgba(0,62,126,.12);color:var(--azul-oscuro)">Contenido pedagógico</span>
+            </div>
+          </div>
+          <div class="team-card">
+            <div class="team-avatar" style="background:var(--verde-secundario)">👤</div>
+            <div class="team-info">
+              <h4>Porfirio Alcántara</h4>
+              <p style="font-style:italic;color:var(--verde-secundario)">Grupo Colaborativo — Sala UNPHU</p>
+              <p>Taller: Artefactos Educativos con IA</p>
+              <span class="team-role">Casos de estudio</span>
+            </div>
+          </div>
+          <div class="team-card">
+            <div class="team-avatar" style="background:#7c3aed">👤</div>
+            <div class="team-info">
+              <h4>Ramón Pérez</h4>
+              <p style="font-style:italic;color:#7c3aed">Grupo Colaborativo — Sala UNPHU</p>
+              <p>Taller: Artefactos Educativos con IA</p>
+              <span class="team-role" style="background:rgba(124,58,237,.12);color:#7c3aed">Revisión y QA</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;padding:14px 16px;background:linear-gradient(135deg,rgba(0,104,55,.06),rgba(0,62,126,.06));border-radius:10px;border:1.5px solid var(--borde)">
+          <p style="margin:0;font-size:.83rem"><strong>📅 Fecha de entrega:</strong> 14 de marzo de 2026</p>
+          <p style="margin:6px 0 0;font-size:.83rem"><strong>🎓 Taller:</strong> Artefactos Educativos con IA</p>
+          <p style="margin:6px 0 0;font-size:.83rem"><strong>🏫 Asignatura:</strong> Geometría Descriptiva</p>
+          <p style="margin:6px 0 0;font-size:.83rem"><strong>👨‍🏫 Docente:</strong> Jesús Lebrón</p>
+          <p style="margin:6px 0 0;font-size:.83rem"><strong>📝 Sección:</strong> Escuela de Arquitectura &amp; Artes · UNPHU</p>
+          <p style="margin:6px 0 0;font-size:.83rem"><strong>🏛️ Institución:</strong> Universidad Nacional Pedro Henríquez Ureña – UNPHU</p>
+        </div>
+
+        <div style="margin-top:16px;padding:12px 16px;background:rgba(245,158,11,.08);border-radius:8px;border-left:4px solid #f59e0b">
+          <p style="margin:0;font-size:.82rem;color:var(--texto-suave)">
+            <strong style="color:#b45309">⚠️ Recordatorio de entrega:</strong> Aunque crearon un solo artefacto en equipo, <strong>cada integrante debe entregar individualmente</strong> en el Aula Virtual: el archivo HTML, el prompt utilizado y los nombres de todos los compañeros del grupo.
+          </p>
+        </div>
+      </div>
+
+    </div><!-- /modal-body -->
+
+    <!-- Modal Footer -->
+    <div class="modal-footer">
+      <span>© 2026 <strong>UNPHU</strong> · Taller Artefactos Educativos con IA · Jesús Lebrón</span>
+      <button class="btn-primary" onclick="cerrarModal()" style="padding:7px 16px;font-size:.82rem">Cerrar ✕</button>
+    </div>
+
+  </div><!-- /modal -->
+</div><!-- /modal-overlay -->
+
+<!-- ====== TOAST ====== -->
+<div id="toast" role="status" aria-live="polite">
+  <span class="toast-icon" id="toast-icon">✅</span>
+  <span id="toast-msg">Mensaje</span>
+</div>
+
+<!-- ====== FOOTER ====== -->
+<footer>
+  <strong>UNPHU – Universidad Nacional Pedro Henríquez Ureña</strong><br>
+  Taller Artefactos Educativos con IA · Docente: Jesús Lebrón · UNPHU 2026<br>
+  © 2025 UNPHU · Todos los derechos reservados
+</footer>
+
+<!-- ====== SCRIPTS ====== -->
+<script>
+// ====== VARIABLES Y ESTADO GLOBAL ======
+const state = {
+  panel: 0,
+  vault: 'canon',
+  solid: 'cubo',
+  darkMode: false,
+  casePanelIndex: 0,
+  intersection: null
+};
+
+const CX = 290;    // SVG center X
+const LT = 250;    // Ground line Y
+const SC = 30;     // Scale (pixels per unit)
+
+// ====== MODAL: ABRIR / CERRAR / TABS ======
+function abrirModal() {
+  document.getElementById('modal-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  // Focus first tab for accessibility
+  document.querySelector('.modal-tab').focus();
+}
+
+function cerrarModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function modalTab(index) {
+  document.querySelectorAll('.modal-tab').forEach((t, i) => {
+    t.classList.toggle('active', i === index);
+    t.setAttribute('aria-selected', i === index);
+  });
+  document.querySelectorAll('.modal-panel').forEach((p, i) => {
+    p.classList.toggle('active', i === index);
+  });
+}
+
+// Close modal on Escape key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') cerrarModal();
+});
+
+// ====== UTILIDADES GENERALES ======
+function syncSlider(el, valId, percent = false) {
+  const v = parseFloat(el.value);
+  const min = parseFloat(el.min);
+  const max = parseFloat(el.max);
+  const pct = ((v - min) / (max - min)) * 100;
+  el.style.setProperty('--pct', pct + '%');
+  document.getElementById(valId).textContent = percent ? v + '%' : (Number.isInteger(v) ? v : v.toFixed(1));
+  actualizarDiédrico();
+}
+
+function showToast(msg, icon = '✅', duration = 2800) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  document.getElementById('toast-icon').textContent = icon;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+function toggleDark() {
+  state.darkMode = !state.darkMode;
+  document.body.setAttribute('data-dark', state.darkMode);
+  showToast(state.darkMode ? 'Modo oscuro activado' : 'Modo claro activado', '🌓');
+}
+
+// ====== NAVEGACIÓN DE PANELES ======
+function goToPanel(index) {
+  document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', i === index));
+  document.querySelectorAll('.step-item').forEach((s, i) => {
+    s.classList.toggle('active', i === index);
+    s.setAttribute('aria-selected', i === index);
+    s.setAttribute('tabindex', i === index ? '0' : '-1');
+    if (i < index) document.getElementById('step-num-' + i).textContent = '✓';
+  });
+  state.panel = index;
+  if (index === 0) { actualizarDiédrico(); }
+  if (index === 1) { actualizarBoveda(); }
+  if (index === 2) { actualizarSolido(); }
+  if (index === 3) { renderChartCasos(); }
+}
+
+// ====== RESET ======
+function resetAll() {
+  ['pA','pB','pC','pD','p1x','p1y','p1z','p2x','p2y','p2z'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.value = el.defaultValue; }
+  });
+  document.getElementById('pA').value = 1; document.getElementById('vA').textContent = '1';
+  document.getElementById('pB').value = 1; document.getElementById('vB').textContent = '1';
+  document.getElementById('pC').value = 1; document.getElementById('vC').textContent = '1';
+  document.getElementById('pD').value = 4; document.getElementById('vD').textContent = '4';
+  document.getElementById('p1x').value = -2; document.getElementById('v1x').textContent = '-2';
+  document.getElementById('p1y').value = 5;  document.getElementById('v1y').textContent = '5';
+  document.getElementById('p1z').value = 0;  document.getElementById('v1z').textContent = '0';
+  document.getElementById('p2x').value = 3;  document.getElementById('v2x').textContent = '3';
+  document.getElementById('p2y').value = 0;  document.getElementById('v2y').textContent = '0';
+  document.getElementById('p2z').value = 4;  document.getElementById('v2z').textContent = '4';
+  actualizarDiédrico();
+  showToast('Parámetros restaurados', '🔄');
+}
+function resetPanel0() { resetAll(); }
+
+// ====== SISTEMA DIÉDRICO: PROYECCIONES ======
+function plantaXY(x, y)   { return { x: CX + x * SC, y: LT - y * SC }; }
+function alzadoXZ(x, z)   { return { x: CX + x * SC, y: LT + z * SC }; }
+
+// ====== FUNCIÓN DE CÁLCULO: INTERSECCIÓN PLANO-RECTA ======
+function calcularInterseccion() {
+  const a = parseFloat(document.getElementById('pA').value);
+  const b = parseFloat(document.getElementById('pB').value);
+  const c = parseFloat(document.getElementById('pC').value);
+  const d = parseFloat(document.getElementById('pD').value);
+  const x1 = parseFloat(document.getElementById('p1x').value);
+  const y1 = parseFloat(document.getElementById('p1y').value);
+  const z1 = parseFloat(document.getElementById('p1z').value);
+  const x2 = parseFloat(document.getElementById('p2x').value);
+  const y2 = parseFloat(document.getElementById('p2y').value);
+  const z2 = parseFloat(document.getElementById('p2z').value);
+
+  const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+  const denom = a * dx + b * dy + c * dz;
+
+  hideAlerts();
+  if (Math.abs(denom) < 1e-8) {
+    const check = a * x1 + b * y1 + c * z1;
+    if (Math.abs(check - d) < 1e-6) {
+      showAlert('alert-contained');
+      showToast('Recta contenida en el plano', 'ℹ️');
+    } else {
+      showAlert('alert-parallel');
+      showToast('Recta paralela al plano', '⚠️', 3000);
+    }
+    ['rx','ry','rz','rt'].forEach(id => document.getElementById(id).textContent = '—');
+    state.intersection = null;
+    return;
+  }
+
+  const t = (d - a * x1 - b * y1 - c * z1) / denom;
+  const ix = x1 + t * dx;
+  const iy = y1 + t * dy;
+  const iz = z1 + t * dz;
+
+  document.getElementById('rx').textContent = ix.toFixed(3);
+  document.getElementById('ry').textContent = iy.toFixed(3);
+  document.getElementById('rz').textContent = iz.toFixed(3);
+  document.getElementById('rt').textContent = 't = ' + t.toFixed(4);
+
+  state.intersection = { x: ix, y: iy, z: iz, t };
+  actualizarDiédrico();
+  showToast('✅ Intersección calculada en P(' + ix.toFixed(2) + ', ' + iy.toFixed(2) + ', ' + iz.toFixed(2) + ')', '✅');
+}
+
+function hideAlerts() {
+  ['alert-parallel','alert-contained'].forEach(id => document.getElementById(id).classList.remove('show'));
+}
+function showAlert(id) {
+  document.getElementById(id).classList.add('show');
+}
+
+// ====== FUNCIÓN DE RENDERIZADO: SISTEMA DIÉDRICO ======
+function actualizarDiédrico() {
+  const a = parseFloat(document.getElementById('pA').value);
+  const b = parseFloat(document.getElementById('pB').value);
+  const c = parseFloat(document.getElementById('pC').value);
+  const d = parseFloat(document.getElementById('pD').value);
+  const x1 = parseFloat(document.getElementById('p1x').value);
+  const y1 = parseFloat(document.getElementById('p1y').value);
+  const z1 = parseFloat(document.getElementById('p1z').value);
+  const x2 = parseFloat(document.getElementById('p2x').value);
+  const y2 = parseFloat(document.getElementById('p2y').value);
+  const z2 = parseFloat(document.getElementById('p2z').value);
+
+  // Update formula display
+  document.getElementById('formula-plane').textContent =
+    formatCoef(a) + '·X + ' + formatCoef(b) + '·Y + ' + formatCoef(c) + '·Z = ' + d;
+
+  const tracesGroup = document.getElementById('diedrico-traces');
+  const lineGroup   = document.getElementById('diedrico-line');
+  const intGroup    = document.getElementById('diedrico-intersection');
+  tracesGroup.innerHTML = ''; lineGroup.innerHTML = ''; intGroup.innerHTML = '';
+
+  // ---- TRAZAS DEL PLANO ----
+  // Horizontal trace h: on Z=0 → aX + bY = d  (drawn in planta, top)
+  // We draw it as a line through X-range [-4,4]
+  const hPts = getPlaneTracePts(a, b, d, 'h');
+  if (hPts) {
+    const p1s = plantaXY(hPts[0].x, hPts[0].y);
+    const p2s = plantaXY(hPts[1].x, hPts[1].y);
+    tracesGroup.innerHTML += `<line x1="${p1s.x}" y1="${p1s.y}" x2="${p2s.x}" y2="${p2s.y}" stroke="#e53e3e" stroke-width="2.5" stroke-linecap="round"/>`;
+    tracesGroup.innerHTML += `<text x="${p1s.x+5}" y="${p1s.y-5}" font-family="Montserrat,sans-serif" font-size="11" fill="#e53e3e" font-weight="700">h</text>`;
+  }
+
+  // Vertical trace v: on Y=0 → aX + cZ = d  (drawn in alzado, bottom)
+  const vPts = getPlaneTracePts(a, c, d, 'v');
+  if (vPts) {
+    const p1s = alzadoXZ(vPts[0].x, vPts[0].y);
+    const p2s = alzadoXZ(vPts[1].x, vPts[1].y);
+    tracesGroup.innerHTML += `<line x1="${p1s.x}" y1="${p1s.y}" x2="${p2s.x}" y2="${p2s.y}" stroke="#c53030" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7,3"/>`;
+    tracesGroup.innerHTML += `<text x="${p1s.x+5}" y="${p1s.y+14}" font-family="Montserrat,sans-serif" font-size="11" fill="#c53030" font-weight="700">v</text>`;
+  }
+
+  // ---- PROYECCIONES DE LA RECTA ----
+  // Extend line for display
+  const ext = 1.5;
+  const ex1 = x1 + (x1 - x2) * ext; const ey1 = y1 + (y1 - y2) * ext; const ez1 = z1 + (z1 - z2) * ext;
+  const ex2 = x2 + (x2 - x1) * ext; const ey2 = y2 + (y2 - y1) * ext; const ez2 = z2 + (z2 - z1) * ext;
+
+  // Horizontal projection (planta): (x, y)
+  const lh1 = plantaXY(ex1, ey1); const lh2 = plantaXY(ex2, ey2);
+  lineGroup.innerHTML += `<line x1="${lh1.x}" y1="${lh1.y}" x2="${lh2.x}" y2="${lh2.y}" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/>`;
+  // P1 planta
+  const lp1 = plantaXY(x1, y1);
+  lineGroup.innerHTML += `<circle cx="${lp1.x}" cy="${lp1.y}" r="4" fill="#3b82f6"/>`;
+  lineGroup.innerHTML += `<text x="${lp1.x+6}" y="${lp1.y-4}" font-family="Open Sans,sans-serif" font-size="9" fill="#3b82f6">P₁'</text>`;
+  const lp2 = plantaXY(x2, y2);
+  lineGroup.innerHTML += `<circle cx="${lp2.x}" cy="${lp2.y}" r="4" fill="#3b82f6"/>`;
+  lineGroup.innerHTML += `<text x="${lp2.x+6}" y="${lp2.y-4}" font-family="Open Sans,sans-serif" font-size="9" fill="#3b82f6">P₂'</text>`;
+  // Label r'
+  lineGroup.innerHTML += `<text x="${lh2.x+5}" y="${lh2.y}" font-family="Montserrat,sans-serif" font-size="11" fill="#3b82f6" font-weight="700">r'</text>`;
+
+  // Vertical projection (alzado): (x, z)
+  const lv1 = alzadoXZ(ex1, ez1); const lv2 = alzadoXZ(ex2, ez2);
+  lineGroup.innerHTML += `<line x1="${lv1.x}" y1="${lv1.y}" x2="${lv2.x}" y2="${lv2.y}" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-dasharray="5,3"/>`;
+  const la1 = alzadoXZ(x1, z1);
+  lineGroup.innerHTML += `<circle cx="${la1.x}" cy="${la1.y}" r="4" fill="#1d4ed8"/>`;
+  lineGroup.innerHTML += `<text x="${la1.x+6}" y="${la1.y+12}" font-family="Open Sans,sans-serif" font-size="9" fill="#1d4ed8">P₁''</text>`;
+  const la2 = alzadoXZ(x2, z2);
+  lineGroup.innerHTML += `<circle cx="${la2.x}" cy="${la2.y}" r="4" fill="#1d4ed8"/>`;
+  lineGroup.innerHTML += `<text x="${la2.x+6}" y="${la2.y+12}" font-family="Open Sans,sans-serif" font-size="9" fill="#1d4ed8">P₂''</text>`;
+  lineGroup.innerHTML += `<text x="${lv2.x+5}" y="${lv2.y+12}" font-family="Montserrat,sans-serif" font-size="11" fill="#1d4ed8" font-weight="700">r''</text>`;
+
+  // ---- PUNTO DE INTERSECCIÓN ----
+  if (state.intersection) {
+    const { x: ix, y: iy, z: iz } = state.intersection;
+    // Planta
+    const ip = plantaXY(ix, iy);
+    intGroup.innerHTML += `<circle cx="${ip.x}" cy="${ip.y}" r="8" fill="#f59e0b" opacity="0.25"/>`;
+    intGroup.innerHTML += `<circle cx="${ip.x}" cy="${ip.y}" r="5" fill="#f59e0b" stroke="#fff" stroke-width="2"/>`;
+    intGroup.innerHTML += `<text x="${ip.x+8}" y="${ip.y-6}" font-family="Open Sans,sans-serif" font-size="10" fill="#b45309" font-weight="700">P'</text>`;
+    // Alzado
+    const ia = alzadoXZ(ix, iz);
+    intGroup.innerHTML += `<circle cx="${ia.x}" cy="${ia.y}" r="8" fill="#f59e0b" opacity="0.25"/>`;
+    intGroup.innerHTML += `<circle cx="${ia.x}" cy="${ia.y}" r="5" fill="#f59e0b" stroke="#fff" stroke-width="2"/>`;
+    intGroup.innerHTML += `<text x="${ia.x+8}" y="${ia.y+14}" font-family="Open Sans,sans-serif" font-size="10" fill="#b45309" font-weight="700">P''</text>`;
+    // Vertical link line (alignment)
+    intGroup.innerHTML += `<line x1="${ip.x}" y1="${ip.y}" x2="${ia.x}" y2="${LT}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/>`;
+    intGroup.innerHTML += `<line x1="${ia.x}" y1="${LT}" x2="${ia.x}" y2="${ia.y}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/>`;
+  }
+
+  // X-axis tick marks
+  const axGrp = document.getElementById('x-axis-labels');
+  axGrp.innerHTML = '';
+  for (let x = -4; x <= 4; x++) {
+    const sx = CX + x * SC;
+    axGrp.innerHTML += `<line x1="${sx}" y1="246" x2="${sx}" y2="254" stroke="#555" stroke-width="1.5"/>`;
+    if (x !== 0) axGrp.innerHTML += `<text x="${sx}" y="267" text-anchor="middle" font-family="Open Sans,sans-serif" font-size="9" fill="#777">${x}</text>`;
+  }
+  axGrp.innerHTML += `<text x="${CX}" y="267" text-anchor="middle" font-family="Open Sans,sans-serif" font-size="9" fill="#777">0</text>`;
+  axGrp.innerHTML += `<text x="${CX + 4*SC + 10}" y="253" font-family="Montserrat,sans-serif" font-size="11" fill="#333" font-weight="700">X</text>`;
+}
+
+function getPlaneTracePts(a, b, d, type) {
+  // Returns two SVG-coord points on the trace line aX + bY = d
+  // Clip to x ∈ [-4, 4], y ∈ [0, 6]
+  const pts = [];
+  if (Math.abs(b) > 1e-8) {
+    // X = -4: Y = (d + 4a) / b
+    const y1 = (d - a * (-4)) / b; if (y1 >= 0 && y1 <= 7) pts.push({ x: -4, y: y1 });
+    // X = 4
+    const y2 = (d - a * 4) / b; if (y2 >= 0 && y2 <= 7) pts.push({ x: 4, y: y2 });
+    // Y = 0: X = d/a
+    if (Math.abs(a) > 1e-8) { const xv = d / a; if (xv >= -4 && xv <= 4) pts.push({ x: xv, y: 0 }); }
+    // Y = 6
+    const x6 = (d - b * 6) / (Math.abs(a) > 1e-8 ? a : 1e-8); if (Math.abs(a) > 1e-8 && x6 >= -4 && x6 <= 4) pts.push({ x: x6, y: 6 });
+  } else if (Math.abs(a) > 1e-8) {
+    const xv = d / a;
+    if (xv >= -4 && xv <= 4) { pts.push({ x: xv, y: 0 }); pts.push({ x: xv, y: 6 }); }
+  }
+  if (pts.length < 2) return null;
+  return [pts[0], pts[pts.length - 1]];
+}
+
+function formatCoef(v) {
+  return v === 1 ? '' : (v === -1 ? '-' : v.toFixed(1));
+}
+
+// ====== BÓVEDAS Y LUNETOS ======
+const vaultData = {
+  canon: {
+    titulo: 'Bóveda de Cañón – Sección Transversal',
+    descripcion: 'La <strong>bóveda de cañón</strong> es una superficie cilíndrica generada por el desplazamiento de un arco (generatriz) a lo largo de una directriz recta. Su sección transversal es un arco de círculo. Es la forma más simple de cubierta abovedada.',
+    tags: ['Superficie cilíndrica', 'Arco generatriz', 'Directriz recta'],
+    formula: 'R = L²/(8f) + f/2',
+    radio: (L, f) => (L * L / (8 * f)) + f / 2,
+    longitud: (L, f, R) => { const alpha = 2 * Math.asin(L / (2 * R)); return alpha * R; },
+    area: (L, f, R) => { const alpha = 2 * Math.asin(L / (2 * R)); return (R * R / 2) * (alpha - Math.sin(alpha)); },
+    draw: dibujarCanon
+  },
+  arista: {
+    titulo: 'Bóveda de Arista – Intersección de dos Cañones',
+    descripcion: 'La <strong>bóveda de arista</strong> es la intersección de dos bóvedas de cañón de igual radio que se cruzan perpendicularmente. Las aristas diagonales son curvas elípticas resultado de la intersección de dos cilindros de igual diámetro.',
+    tags: ['Dos cilindros', 'Aristas elípticas', 'Clave central'],
+    formula: 'Arista: elipse en la intersección de cilindros',
+    radio: (L, f) => (L * L / (8 * f)) + f / 2,
+    longitud: (L, f, R) => { const a = 2 * Math.asin(L / (2 * R)); return 2 * a * R; },
+    area: (L, f, R) => 0.5 * L * L,
+    draw: dibujarArista
+  },
+  luneto: {
+    titulo: 'Luneto – Arco sobre Bóveda Mayor',
+    descripcion: 'El <strong>luneto</strong> es una bóveda menor que penetra en una bóveda de cañón mayor para crear una apertura (ventana o puerta). La intersección entre ambas superficies cilíndricas crea una curva de intersección característica.',
+    tags: ['Intersección cilíndrica', 'Apertura de luz', 'Curva de penetración'],
+    formula: 'Intersección de dos cilindros circulares',
+    radio: (L, f) => (L * L / (8 * f)) + f / 2,
+    longitud: (L, f, R) => { const a = 2 * Math.asin(L / (2 * R)); return a * R; },
+    area: (L, f, R) => { const a = 2 * Math.asin(L / (2 * R)); return (R * R / 2) * (a - Math.sin(a)) * 0.6; },
+    draw: dibujarLuneto
+  },
+  cruceria: {
+    titulo: 'Bóveda de Crucería – Nervios y Plementería',
+    descripcion: 'La <strong>bóveda de crucería</strong> separa la función estructural (nervios) de la envolvente (plementería). Los nervios son arcos que se cruzan en la clave, y entre ellos se colocan los paños de plementería (tabiques delgados).',
+    tags: ['Nervios diagonales', 'Formeros', 'Plementería', 'Clave de bóveda'],
+    formula: 'Diagonal = L·√2, Nervio semicircular: R = L·√2/2',
+    radio: (L, f) => L * Math.SQRT2 / 2,
+    longitud: (L, f, R) => Math.PI * R,
+    area: (L, f, R) => L * L,
+    draw: dibujarCruceria
+  },
+  vaida: {
+    titulo: 'Bóveda Vaída (Encamonada) – Esfera sobre Cuadrado',
+    descripcion: 'La <strong>bóveda vaída</strong> se obtiene cortando una esfera con cuatro planos verticales que forman el cuadrado de la planta. Los cuatro arcos de los lados son semicírculos del mismo radio, y la clave coincide con el polo de la semiesfera.',
+    tags: ['Segmento esférico', 'Cuatro arcos iguales', 'Planta cuadrada'],
+    formula: 'R_esfera = L·√2/2 (diámetro diagonal)',
+    radio: (L, f) => L * Math.SQRT2 / 2,
+    longitud: (L, f, R) => Math.PI * R / 2,
+    area: (L, f, R) => 2 * Math.PI * R * f,
+    draw: dibujarVaida
+  },
+  esferica: {
+    titulo: 'Cúpula Semiesférica – Superficie de Revolución',
+    descripcion: 'La <strong>cúpula semiesférica</strong> es una superficie de revolución generada por la rotación de un arco de semicírculo alrededor de su eje vertical. La relación f/L = 0.5 (para la semiesfera completa). Su geometría es la más eficiente para distribuir cargas.',
+    tags: ['Superficie de revolución', 'Meridianos', 'Paralelos', 'Generatriz'],
+    formula: 'f = R (semiesfera), Área = 2πR²',
+    radio: (L, f) => L / 2,
+    longitud: (L, f, R) => Math.PI * R,
+    area: (L, f, R) => 2 * Math.PI * R * R,
+    draw: dibujarEsferica
+  }
+};
+
+function selectVault(type) {
+  state.vault = type;
+  document.querySelectorAll('.vault-card').forEach((c, i) => {
+    const types = ['canon','arista','luneto','cruceria','vaida','esferica'];
+    c.classList.toggle('selected', types[i] === type);
+    c.setAttribute('aria-selected', types[i] === type);
+  });
+  actualizarBoveda();
+}
+
+function actualizarBoveda() {
+  const L = parseFloat(document.getElementById('vLuz').value);
+  const f = parseFloat(document.getElementById('vFlecha').value);
+  const e = parseFloat(document.getElementById('vEspesor').value);
+  const vd = vaultData[state.vault];
+
+  const R = vd.radio(L, f);
+  const longitud = vd.longitud(L, f, R);
+  const area = vd.area(L, f, R);
+  const ratio = f / L;
+
+  document.getElementById('bv-radio').textContent = isFinite(R) ? R.toFixed(2) + ' m' : '—';
+  document.getElementById('bv-ratio').textContent = ratio.toFixed(3);
+  document.getElementById('bv-longitud').textContent = isFinite(longitud) ? longitud.toFixed(2) + ' m' : '—';
+  document.getElementById('bv-area').textContent = isFinite(area) ? area.toFixed(2) + ' m²' : '—';
+  document.getElementById('bv-formula').textContent = vd.formula;
+  document.getElementById('bv-titulo').textContent = vd.titulo;
+  document.getElementById('bv-descripcion').innerHTML = vd.descripcion;
+
+  // Tipo de arco
+  let tipoArco = '—';
+  if (ratio < 0.5)      tipoArco = 'Rebajado';
+  else if (ratio === 0.5) tipoArco = 'Semicircular';
+  else if (ratio < 1.0) tipoArco = 'Apuntado';
+  else                   tipoArco = 'Herradura';
+  document.getElementById('bv-tipo').textContent = tipoArco;
+
+  // Tags
+  const tagsEl = document.getElementById('bv-tags');
+  tagsEl.innerHTML = vd.tags.map(t => `<span class="case-tag">${t}</span>`).join('');
+
+  // Draw SVG
+  vd.draw(L, f, e, R);
+}
+
+// ---- DIBUJO BÓVEDAS ----
+const svgW = 560, svgH = 440;
+const bCX = 280, bBASE = 360, bSC = 22; // base Y, scale
+
+function svgBovSet(g, html) { document.getElementById(g).innerHTML = html; }
+
+function dibujarCanon(L, f, e, R) {
+  const cx = bCX, base = bBASE, sc = bSC;
+  const halfL = (L / 2) * sc;
+  const fsc = f * sc;
+  const esc = e * sc;
+  const angle = R > 0 ? Math.asin((L / 2) / R) : Math.PI / 2;
+
+  let html = '';
+  // Muro izquierdo
+  html += `<rect x="${cx - halfL - esc}" y="${base - fsc - esc}" width="${esc}" height="${fsc + esc}" fill="#9A999E" rx="2"/>`;
+  // Muro derecho
+  html += `<rect x="${cx + halfL}" y="${base - fsc - esc}" width="${esc}" height="${fsc + esc}" fill="#9A999E" rx="2"/>`;
+  // Extradós (exterior)
+  const Rext = R + e * sc / bSC;
+  html += svgArc(cx, base, L / 2 + e, f + e, true, '#006837', 3);
+  // Intradós (interior)
+  html += svgArc(cx, base, L / 2, f, true, '#8CC63E', 3.5);
+  // Relleno intradós
+  html += svgArcFill(cx, base, L / 2, f, '#8CC63E', 0.15);
+  // Clave
+  html += `<circle cx="${cx}" cy="${base - fsc}" r="5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>`;
+  html += `<line x1="${cx}" y1="${base - fsc - 10}" x2="${cx}" y2="${base - fsc + 10}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3,2"/>`;
+  // Dimensiones
+  html += `<line x1="${cx - halfL}" y1="${base + 25}" x2="${cx + halfL}" y2="${base + 25}" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arr)"/>`;
+  html += `<text x="${cx}" y="${base + 42}" text-anchor="middle" font-family="Open Sans,sans-serif" font-size="11" fill="#3b82f6" font-weight="700">L = ${L} m</text>`;
+  html += `<line x1="${cx + halfL + 30}" y1="${base}" x2="${cx + halfL + 30}" y2="${base - fsc}" stroke="#c53030" stroke-width="1.5"/>`;
+  html += `<text x="${cx + halfL + 45}" y="${base - fsc / 2 + 4}" font-family="Open Sans,sans-serif" font-size="11" fill="#c53030" font-weight="700">f=${f}m</text>`;
+  // Radio label
+  html += `<line x1="${cx}" y1="${base}" x2="${cx + halfL * 0.6}" y2="${base - fsc * 0.8}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,2"/>`;
+  html += `<text x="${cx + halfL * 0.3}" y="${base - fsc * 0.45}" font-family="Open Sans,sans-serif" font-size="10" fill="#f59e0b">R=${R.toFixed(1)}m</text>`;
+  // Suelo
+  html += `<rect x="${cx - halfL - esc - 10}" y="${base}" width="${(halfL + esc) * 2 + 20}" height="8" fill="#439441" rx="2"/>`;
+
+  svgBovSet('boveda-geo', html);
+  svgBovSet('boveda-annot', '');
+}
+
+function svgArc(cx, base, halfL, f, fill, color, sw) {
+  const hLsc = halfL * bSC, fsc = f * bSC;
+  const R = halfL * halfL * bSC * bSC / (2 * fsc) + fsc / 2;
+  const cy = base - fsc + R; // center Y of circle
+  // SVG arc from left to right
+  const x1 = cx - hLsc, y1 = base;
+  const x2 = cx + hLsc, y2 = base;
+  const large = fsc > R ? 1 : 0;
+  if (fill) {
+    return `<path d="M${x1},${y1} A${R},${R} 0 ${large},1 ${x2},${y2}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>`;
+  }
+  return `<path d="M${x1},${y1} A${R},${R} 0 ${large},1 ${x2},${y2}" fill="${color}" fill-opacity="0.15" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>`;
+}
+
+function svgArcFill(cx, base, halfL, f, color, opacity) {
+  const hLsc = halfL * bSC, fsc = f * bSC;
+  const R = halfL * halfL * bSC * bSC / (2 * fsc) + fsc / 2;
+  const large = fsc > R ? 1 : 0;
+  const x1 = cx - hLsc, y1 = base;
+  const x2 = cx + hLsc, y2 = base;
+  return `<path d="M${x1},${y1} A${R},${R} 0 ${large},1 ${x2},${y2} L${x2},${y1} Z" fill="${color}" fill-opacity="${opacity}"/>`;
+}
+
+function dibujarArista(L, f, e, R) {
+  const cx = bCX, base = bBASE, sc = bSC;
+  const halfL = (L / 2) * sc, fsc = f * sc, esc = e * sc;
+  let html = '';
+  // Dos bóvedas superpuestas (simplificado)
+  html += `<rect x="${cx - halfL - esc}" y="${base}" width="${esc}" height="${fsc / 3}" fill="#9A999E" rx="2"/>`;
+  html += `<rect x="${cx + halfL}" y="${base}" width="${esc}" height="${fsc / 3}" fill="#9A999E" rx="2"/>`;
+  // Bóveda longitudinal
+  html += svgArc(cx, base, L / 2, f, true, '#006837', 3.5);
+  html += svgArcFill(cx, base, L / 2, f, '#006837', 0.1);
+  // Bóveda transversal (vista lateral con offset)
+  const offset = 0;
+  html += `<path d="M${cx - halfL},${base - 20} A${halfL},${fsc} 0 0,1 ${cx + halfL},${base - 20}" fill="none" stroke="#8CC63E" stroke-width="2.5" stroke-dasharray="6,3"/>`;
+  // Arista diagonal
+  const fsc2 = fsc;
+  html += `<line x1="${cx - halfL}" y1="${base}" x2="${cx}" y2="${base - fsc}" stroke="#c53030" stroke-width="2.5"/>`;
+  html += `<line x1="${cx + halfL}" y1="${base}" x2="${cx}" y2="${base - fsc}" stroke="#c53030" stroke-width="2.5"/>`;
+  // Clave
+  html += `<circle cx="${cx}" cy="${base - fsc}" r="6" fill="#f59e0b" stroke="#fff" stroke-width="2"/>`;
+  html += `<text x="${cx + 10}" y="${base - fsc - 5}" font-family="Open Sans,sans-serif" font-size="10" fill="#f59e0b" font-weight="700">Clave</text>`;
+  // Suelo
+  html += `<rect x="${cx - halfL - esc - 10}" y="${base}" width="${(halfL + esc) * 2 + 20}" height="8" fill="#439441" rx="2"/>`;
+  // Dimensiones
+  html += `<text x="${cx}" y="${base + 40}" text-anchor="middle" font-family="Open Sans,sans-serif" font-size="11" fill="#3b82f6" font-weight="700">L = ${L} m | R = ${R.toFixed(1)} m</text>`;
+  // Labels
+  html += `<text x="${cx - halfL - esc - 5}" y="${base - fsc / 2}" text-anchor="end" font-family="Open Sans,sans-serif" font-size="9" fill="#006837">Cañón</text>`;
+  html += `<text x="${cx - halfL - esc - 5}" y="${base - 30}" text-anchor="end" font-family="Open Sans,sans-serif" font-size="9" fill="#8CC63E">Cañón ⊥</text>`;
+  html += `<text x="${cx - halfL + 20}" y="${base - fsc * 0.55}" font-family="Open Sans,sans-serif" font-size="9" fill="#c53030" font-weight="700">Arista</text>`;
+  svgBovSet('boveda-geo', html);
+}
+
+function dibujarLuneto(L, f, e, R) {
+  const cx = bCX, base = bBASE, sc = bSC;
+  const halfL = (L / 2) * sc, fsc = f * sc, esc = e * sc;
+  const lunetoW = halfL * 0.5, lunetoF = fsc * 0.55;
+  let html = '';
+  // Bóveda principal
+  html += svgArc(cx, base, L / 2, f, true, '#006837', 3);
+  html += svgArcFill(cx, base, L / 2, f, '#8CC63E', 0.1);
+  // Muros
+  html += `<rect x="${cx - halfL - esc}" y="${base - fsc}" width="${esc}" height="${fsc + 10}" fill="#9A999E" rx="2"/>`;
+  html += `<rect x="${cx + halfL}" y="${base - fsc}" width="${esc}" height="${fsc + 10}" fill="#9A999E" rx="2"/>`;
+  // Luneto (penetración)
+  const luCX = cx;
+  const luX1 = luCX - lunetoW, luX2 = luCX + lunetoW;
+  const luY = base - fsc * 0.42;
+  // Apertura del luneto en la bóveda principal
+  html += `<path d="M${luX1},${luY} A${lunetoW},${lunetoF * 0.6} 0 0,1 ${luX2},${luY}" fill="#c53030" fill-opacity="0.18" stroke="#c53030" stroke-width="2.5"/>`;
+  html += `<line x1="${luX1}" y1="${luY}" x2="${luX1}" y2="${base}" stroke="#c53030" stroke-width="1.5" stroke-dasharray="4,2"/>`;
+  html += `<line x1="${luX2}" y1="${luY}" x2="${luX2}" y2="${base}" stroke="#c53030" stroke-width="1.5" stroke-dasharray="4,2"/>`;
+  // Curva de penetración (puntos de la intersección)
+  html += `<ellipse cx="${luCX}" cy="${luY - lunetoF * 0.15}" rx="${lunetoW * 0.85}" ry="${lunetoF * 0.35}" fill="none" stroke="#c53030" stroke-width="2" stroke-dasharray="3,2"/>`;
+  // Labels
+  html += `<text x="${luCX}" y="${luY - lunetoF * 0.55}" text-anchor="middle" font-family="Open Sans,sans-serif" font-size="10" fill="#c53030" font-weight="700">Luneto</text>`;
+  html += `<text x="${luCX}" y="${luY - lunetoF * 0.55 + 13}" text-anchor="middle" font-family="Open Sans,sans-serif" font-size="9" fill="#c53030">Curva de penetración</text>`;
+  // Dimensiones
+  html += `<text x="${cx}" y="${base + 40}" text-anchor="middle" font-family="Open Sans,sans-serif" font-size="11" fill="#3b82f6" font-weight="700">L = ${L} m | f = ${f} m</text>`;
+  html += `<rect x="${cx - halfL - esc - 10}" y="${base}" width="${(halfL + esc) * 2 + 20}" height="8" fill="#439441" rx="2"/>`;
+  svgBovSet('boveda-geo', html);
+}
+
+function dibujarCruceria(L, f, e, R) {
+  const cx = bCX, base = bBASE, sc = bSC;
+  const halfL = (L / 2) * sc, fsc = f * sc;
+  let html = '';
+  // Nervio diagonal izquierdo
+  const diagR = Math.sqrt(halfL * halfL + halfL * halfL);
+  html += `<path d="M${cx - halfL},${base} Q${cx - halfL * 0.2},${base - fsc * 1.1} ${cx},${base - fsc}" fill="none" stroke="#003E7E" stroke-width="4" stroke-linecap="round"/>`;
+  html += `<path d="M${cx + halfL},${base} Q${cx + halfL * 0.2},${base - fsc * 1.1} ${cx},${base - fsc}" fill="none" stroke="#003E7E" stroke-width="4" stroke-linecap="round"/>`;
+  // Nervios formeros
+  html += `<path d="M${cx - halfL},${base} Q${cx * 0.7 + cx * 0.3 - halfL * 0.3},${base - fsc * 0.9} ${cx},${base - fsc}" fill="none" stroke="#0F385A" stroke-width="2.5" stroke-dasharray="5,3"/>`;
+  html += `<path d="M${cx + halfL},${base} Q${cx * 0.3 + (cx + halfL) * 0.7},${base - fsc * 0.9} ${cx},${base - fsc}" fill="none" stroke="#0F385A" stroke-width="2.5" stroke-dasharray="5,3"/>`;
+  // Plementería (paneles)
+  html += `<path d="M${cx - halfL},${base} Q${cx - halfL / 2},${base - fsc * 0.6} ${cx},${base - fsc} Q${cx - halfL * 0.35},${base - fsc * 0.7} ${cx - halfL},${base}" fill="#d4c4a8" fill-opacity="0.3" stroke="none"/>`;
+  html += `<path d="M${cx + halfL},${base} Q${cx + halfL / 2},${base - fsc * 0.6} ${cx},${base - fsc} Q${cx + halfL * 0.35},${base - fsc * 0.7} ${cx + halfL},${base}" fill="#c8b8a0" fill-opacity="0.3" stroke="none"/>`;
+  // Pilares
+  html += `<rect x="${cx - halfL - 12}" y="${base}" width="12" height="fsc / 4 + 10" fill="#9A999E" rx="2"/>`;
+  html += `<rect x="${cx + halfL}" y="${base}" width="12" height="30" fill="#9A999E" rx="2"/>`;
+  // Clave
+  html += `<circle cx="${cx}" cy="${base - fsc}" r="8" fill="#f59e0b" stroke="#fff" stroke-width="2.5"/>`;
+  html += `<text x="${cx + 14}" y="${base - fsc + 4}" font-family="Open Sans,sans-serif" font-size="10" fill="#b45309" font-weight="700">Clave</text>`;
+  // Suelo
+  html += `<rect x="${cx - halfL - 22}" y="${base}" width="${halfL * 2 + 44}" height="8" fill="#439441" rx="2"/>`;
+  // Labels
+  html += `<text x="${cx - halfL + 10}" y="${base - fsc * 0.5}" font-family="Open Sans,sans-serif" font-size="9" fill="#003E7E" font-weight="700">Nervio diagonal</text>`;
+  html += `<text x="${cx}" y="${base + 40}" text-anchor="middle" font-family="Open Sans,sans-serif" font-size="11" fill="#3b82f6" font-weight="700">L = ${L} m | Diagonal = ${(L * Math.SQRT2).toFixed(1)} m</text>`;
+  svgBovSet('boveda-geo', html);
+}
+
+function dibujarVaida(L, f, e, R) {
+  const cx = bCX, base = bBASE, sc = bSC;
+  const halfL = (L / 2) * sc, fsc = Math.min(f * sc, halfL);
+  let html = '';
+  // Arcos perimetrales (4 lados, mostrando 2 en sección)
+  html += svgArc(cx, base, L / 2, f, true, '#006837', 3.5);
+  html += svgArcFill(cx, base, L / 2, f, '#8CC63E', 0.12);
+  // Meridianos en perspectiva
+  for (let i = 1; i <= 3; i++) {
+    const xi = cx - halfL + (halfL * 2 * i / 4);
+    const hi = fsc * Math.sqrt(1 - Math.pow((xi - cx) / halfL, 2));
+    html += `<line x1="${xi}" y1="${base}" x2="${cx}" y2="${base - fsc}" stroke="#439441" stroke-width="1.5" stroke-dasharray="4,2" opacity="0.6"/>`;
+  }
+  // Paralelos
+  for (let j = 1; j <= 3; j++) {
+    const zj = (j / 4) * fsc;
+    const rj = halfL * Math.sqrt(1 - Math.pow(zj / fsc, 2));
+    html += `<line x1="${cx - rj}" y1="${base - zj}" x2="${cx + rj}" y2="${base - zj}" stroke="#439441" stroke-width="1" stroke-dasharray="3,2" opacity="0.5"/>`;
+  }
+  // Pilares esquinas
+  html += `<rect x="${cx - halfL - 10}" y="${base}" width="10" height="30" fill="#9A999E" rx="2"/>`;
+  html += `<rect x="${cx + halfL}" y="${base}" width="10" height="30" fill="#9A999E" rx="2"/>`;
+  // Suelo
+  html += `<rect x="${cx - halfL - 20}" y="${base}" width="${halfL * 2 + 40}" height="8" fill="#439441" rx="2"/>`;
+  // Clave
+  html += `<circle cx="${cx}" cy="${base - fsc}" r="5" fill="#f59e0b" stroke="#fff" stroke-width="2"/>`;
+  html += `<text x="${cx}" y="${base + 40}" text-anchor="middle" font-family="Open Sans,sans-serif" font-size="11" fill="#3b82f6" font-weight="700">L = ${L} m | R_esfera = ${R.toFixed(1)} m</text>`;
+  svgBovSet('boveda-geo', html);
+}
+
+function dibujarEsferica(L, f, e, R) {
+  const cx = bCX, base = bBASE, sc = bSC;
+  const Rsc = R * sc;
+  const halfL = (L / 2) * sc, fsc = f * sc;
+  let html = '';
+  // Tambor cilíndrico
+  html += `<rect x="${cx - halfL}" y="${base - 20}" width="halfL * 2" height="20" fill="none"/>`;
+  html += `<rect x="${cx - halfL - 12}" y="${base - 20}" width="12" height="40" fill="#9A999E" rx="2"/>`;
+  html += `<rect x="${cx + halfL}" y="${base - 20}" width="12" height="40" fill="#9A999E" rx="2"/>`;
+  // Cúpula
+  html += svgArc(cx, base, L / 2, f, true, '#006837', 3.5);
+  html += svgArcFill(cx, base, L / 2, f, '#439441', 0.15);
+  // Meridianos
+  for (let i = -60; i <= 60; i += 30) {
+    const rad = i * Math.PI / 180;
+    const xi = cx + halfL * Math.sin(rad);
+    const yi = base - Math.min(fsc, Rsc - Rsc * Math.cos(rad));
+    html += `<line x1="${cx}" y1="${base - fsc}" x2="${xi}" y2="${base}" stroke="#8CC63E" stroke-width="1" stroke-dasharray="4,2" opacity="0.5"/>`;
+  }
+  // Paralelos
+  const nParalelos = 4;
+  for (let j = 1; j < nParalelos; j++) {
+    const zj = (j / nParalelos) * fsc;
+    const rj = halfL * Math.sqrt(1 - Math.pow(1 - zj / fsc, 2));
+    html += `<line x1="${cx - rj}" y1="${base - zj}" x2="${cx + rj}" y2="${base - zj}" stroke="#439441" stroke-width="1.2" stroke-dasharray="3,2" opacity="0.5"/>`;
+  }
+  // Suelo
+  html += `<rect x="${cx - halfL - 22}" y="${base}" width="${halfL * 2 + 44}" height="8" fill="#439441" rx="2"/>`;
+  // Clave y etiquetas
+  html += `<circle cx="${cx}" cy="${base - fsc}" r="5" fill="#f59e0b" stroke="#fff" stroke-width="2"/>`;
+  html += `<line x1="${cx}" y1="${base}" x2="${cx + halfL}" y2="${base - fsc * 0.5}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,2"/>`;
+  html += `<text x="${cx + halfL * 0.6}" y="${base - fsc * 0.28}" font-family="Open Sans,sans-serif" font-size="10" fill="#f59e0b">R=${R.toFixed(1)}m</text>`;
+  html += `<text x="${cx}" y="${base + 40}" text-anchor="middle" font-family="Open Sans,sans-serif" font-size="11" fill="#3b82f6" font-weight="700">Ø = ${L} m | f = R = ${R.toFixed(1)} m</text>`;
+  svgBovSet('boveda-geo', html);
+}
+
+// ====== INTERSECCIONES CON SÓLIDOS ======
+const solidoData = {
+  cubo: {
+    nombre: 'Cubo',
+    seccion: (alpha, pct) => {
+      if (alpha === 0) return { tipo: 'Cuadrado', formula: 'A = a²' };
+      if (alpha < 45) return { tipo: 'Rectángulo', formula: 'A = a · b' };
+      if (Math.abs(alpha - 45) < 5) return { tipo: 'Rectángulo (máx. diagonal)', formula: 'A = a · a√2' };
+      return { tipo: 'Hexágono regular', formula: 'A = 3√3·a²/2' };
+    }
+  },
+  cilindro: {
+    nombre: 'Cilindro',
+    seccion: (alpha, pct) => {
+      if (alpha === 0) return { tipo: 'Círculo', formula: 'A = πR²' };
+      if (alpha < 85) return { tipo: 'Elipse', formula: 'A = π·a·b (b = R/cos α)' };
+      return { tipo: 'Rectángulo (límite)', formula: 'A = 2R · h' };
+    }
+  },
+  cono: {
+    nombre: 'Cono',
+    seccion: (alpha, pct) => {
+      const coneAngle = 30;
+      if (alpha === 0) return { tipo: 'Círculo', formula: 'A = π·(R·pct/100)²' };
+      if (alpha < coneAngle) return { tipo: 'Elipse', formula: 'A = π·a·b' };
+      if (Math.abs(alpha - coneAngle) < 5) return { tipo: 'Parábola (sección cónica)', formula: 'y = ax²' };
+      if (alpha < 90) return { tipo: 'Hipérbola (sección cónica)', formula: 'x²/a² - y²/b² = 1' };
+      return { tipo: 'Triángulo (por vértice)', formula: 'A = base·h/2' };
+    }
+  },
+  esfera: {
+    nombre: 'Esfera',
+    seccion: (alpha, pct) => {
+      const r = Math.sin((pct / 100) * Math.PI);
+      return { tipo: 'Círculo', formula: `A = π·r'² (r' = R·sin θ)` };
+    }
+  },
+  prisma: {
+    nombre: 'Prisma Triangular',
+    seccion: (alpha, pct) => {
+      if (alpha === 0) return { tipo: 'Triángulo equilátero', formula: 'A = (√3/4)·a²' };
+      if (alpha < 30) return { tipo: 'Triángulo escaleno', formula: 'A = base·h/2' };
+      return { tipo: 'Paralelogramo', formula: 'A = b·h' };
+    }
+  },
+  piramide: {
+    nombre: 'Pirámide Cuadrangular',
+    seccion: (alpha, pct) => {
+      if (alpha === 0) return { tipo: 'Cuadrado (similar a base)', formula: 'A = a²·(1-pct/100)²' };
+      if (alpha < 45) return { tipo: 'Trapezoide', formula: 'A = (b1+b2)·h/2' };
+      return { tipo: 'Triángulo', formula: 'A = base·h/2' };
+    }
+  }
+};
+
+function selectSolid(type) {
+  state.solid = type;
+  document.querySelectorAll('.solid-btn').forEach(b => {
+    const t = b.textContent.toLowerCase();
+    b.classList.toggle('selected', t.includes(type.replace('piramide','pirámide').replace('esfera','esfera')));
+    b.setAttribute('aria-selected', b.classList.contains('selected'));
+  });
+  actualizarSolido();
+}
+
+function actualizarSolido() {
+  const alpha = parseFloat(document.getElementById('sAngle').value);
+  const pct   = parseFloat(document.getElementById('sHeight').value);
+  const sd    = solidoData[state.solid];
+  const sec   = sd.seccion(alpha, pct);
+
+  document.getElementById('sec-tipo').textContent = sec.tipo;
+  document.getElementById('sec-formula').textContent = sec.formula;
+
+  // Simplified area/perimeter estimates
+  const sideLen = 4;
+  let area = 0, perim = 0, dim = '';
+  switch (state.solid) {
+    case 'cubo':
+      if (alpha === 0) { area = sideLen * sideLen; perim = 4 * sideLen; dim = `${sideLen}×${sideLen} m`; }
+      else { const b = sideLen / Math.cos(alpha * Math.PI / 180); area = sideLen * b; perim = 2*(sideLen+b); dim = `${sideLen}×${b.toFixed(1)} m`; }
+      break;
+    case 'cilindro':
+      const R2 = sideLen / 2;
+      if (alpha === 0) { area = Math.PI * R2 * R2; perim = 2 * Math.PI * R2; dim = `Ø${sideLen} m`; }
+      else { const b2 = R2 / Math.cos(alpha * Math.PI / 180); area = Math.PI * R2 * b2; perim = Math.PI * (3*(R2+b2) - Math.sqrt((3*R2+b2)*(R2+3*b2))); dim = `a=${R2.toFixed(1)} b=${b2.toFixed(1)} m`; }
+      break;
+    case 'esfera':
+      const Rs = 3, theta = (pct / 100) * Math.PI;
+      const r2 = Rs * Math.sin(theta);
+      area = Math.PI * r2 * r2; perim = 2 * Math.PI * r2; dim = `r'=${r2.toFixed(2)} m`;
+      break;
+    default:
+      area = sideLen * sideLen * 0.6; perim = 4 * sideLen * 0.8; dim = '~';
+  }
+  document.getElementById('sec-area').textContent     = isFinite(area)  ? area.toFixed(2) + ' m²' : '—';
+  document.getElementById('sec-perimetro').textContent = isFinite(perim) ? perim.toFixed(2) + ' m'  : '—';
+  document.getElementById('sec-dim').textContent      = dim;
+
+  const alertEl = document.getElementById('sec-alert');
+  alertEl.textContent = alpha === 0 ? 'ℹ️ Sección horizontal: máxima área en cilindro/esfera' :
+                         alpha > 60  ? '⚠️ Ángulo pronunciado: sección muy elongada' :
+                                       '✅ Sección oblicua: genera elipse o figura irregular';
+
+  dibujarSolido(alpha, pct);
+}
+
+// Isometric projection
+function iso(x3, y3, z3, cx, cy, sc) {
+  const ix = cx + (x3 - y3) * Math.cos(Math.PI / 6) * sc;
+  const iy = cy + (x3 + y3) * Math.sin(Math.PI / 6) * sc - z3 * sc;
+  return [ix, iy];
+}
+
+function dibujarSolido(alpha, pct) {
+  const canvas = document.getElementById('canvas-solido');
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#fafafa'; ctx.fillRect(0, 0, W, H);
+
+  const cx = W * 0.5, cy = H * 0.55, sc = 55;
+  const alphaRad = alpha * Math.PI / 180;
+  const cutH = pct / 100; // 0..1
+
+  // Helper to draw iso line
+  const line = (p1, p2, color, lw, dash = []) => {
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(...p1); ctx.lineTo(...p2); ctx.stroke(); ctx.restore();
+  };
+  const poly = (pts, fill, stroke, lw = 1.5) => {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(...pts[0]);
+    pts.slice(1).forEach(p => ctx.lineTo(...p));
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  };
+
+  const solidColor = 'rgba(0,104,55,0.18)';
+  const edgeColor  = 'rgba(0,104,55,0.8)';
+  const cutColor   = 'rgba(59,130,246,0.35)';
+  const secColor   = 'rgba(245,158,11,0.55)';
+
+  if (state.solid === 'cubo') {
+    // Draw cube faces isometrically
+    const a = 1;
+    const faces = [
+      // Bottom
+      [[0,0,0],[a,0,0],[a,a,0],[0,a,0]], 
+      // Top
+      [[0,0,a],[a,0,a],[a,a,a],[0,a,a]],
+      // Front
+      [[0,0,0],[a,0,0],[a,0,a],[0,0,a]],
+      // Back
+      [[0,a,0],[a,a,0],[a,a,a],[0,a,a]],
+      // Left
+      [[0,0,0],[0,a,0],[0,a,a],[0,0,a]],
+      // Right
+      [[a,0,0],[a,a,0],[a,a,a],[a,0,a]]
+    ];
+    faces.forEach(f => poly(f.map(v => iso(v[0]-0.5, v[1]-0.5, v[2], cx, cy, sc)), solidColor, edgeColor));
+
+    // Cutting plane
+    const ch = cutH + Math.tan(alphaRad) * 0.5;
+    const planeVerts = [
+      iso(-0.5, -0.5, cutH - Math.tan(alphaRad)*0.5, cx, cy, sc),
+      iso( 0.5, -0.5, cutH + Math.tan(alphaRad)*0.5, cx, cy, sc),
+      iso( 0.5,  0.5, cutH + Math.tan(alphaRad)*0.5, cx, cy, sc),
+      iso(-0.5,  0.5, cutH - Math.tan(alphaRad)*0.5, cx, cy, sc)
+    ];
+    poly(planeVerts, cutColor, '#3b82f6', 2);
+
+    // Section highlight
+    const secVerts = planeVerts.map((p, i) => {
+      // Clamp to cube bounds (simplified)
+      return p;
+    });
+    poly(secVerts, secColor, '#f59e0b', 2.5);
+
+  } else if (state.solid === 'cilindro') {
+    // Draw cylinder
+    const R = 0.6, H2 = 1.2, nSeg = 20;
+    const baseY = -H2 / 2, topY = H2 / 2;
+
+    // Lateral faces
+    for (let i = 0; i < nSeg; i++) {
+      const t1 = (i / nSeg) * 2 * Math.PI;
+      const t2 = ((i + 1) / nSeg) * 2 * Math.PI;
+      const x1 = R * Math.cos(t1), y1b = R * Math.sin(t1);
+      const x2 = R * Math.cos(t2), y2b = R * Math.sin(t2);
+      if (Math.cos(t1) + Math.cos(t2) < 0) continue; // back face
+      poly([
+        iso(x1, y1b, baseY, cx, cy, sc),
+        iso(x2, y2b, baseY, cx, cy, sc),
+        iso(x2, y2b, topY, cx, cy, sc),
+        iso(x1, y1b, topY, cx, cy, sc)
+      ], solidColor, edgeColor, 0.8);
+    }
+
+    // Top ellipse
+    ctx.save(); ctx.strokeStyle = edgeColor; ctx.lineWidth = 2; ctx.setLineDash([]);
+    ctx.beginPath();
+    for (let i = 0; i <= nSeg; i++) {
+      const t = (i / nSeg) * 2 * Math.PI;
+      const p = iso(R*Math.cos(t), R*Math.sin(t), topY, cx, cy, sc);
+      i === 0 ? ctx.moveTo(...p) : ctx.lineTo(...p);
+    }
+    ctx.closePath(); ctx.fillStyle = solidColor; ctx.fill(); ctx.stroke(); ctx.restore();
+
+    // Cutting plane (tilted ellipse)
+    const cutZ = (cutH - 0.5) * H2;
+    ctx.save(); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.5; ctx.fillStyle = secColor;
+    ctx.beginPath();
+    for (let i = 0; i <= nSeg; i++) {
+      const t = (i / nSeg) * 2 * Math.PI;
+      const xp = R * Math.cos(t), yp = R * Math.sin(t);
+      const zp = cutZ + xp * Math.tan(alphaRad);
+      const p = iso(xp, yp, zp, cx, cy, sc);
+      i === 0 ? ctx.moveTo(...p) : ctx.lineTo(...p);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+
+  } else if (state.solid === 'esfera') {
+    const Rs = 0.75, nLat = 12, nLon = 12;
+    // Draw sphere wireframe
+    for (let i = 0; i < nLat; i++) {
+      const phi1 = -Math.PI/2 + (i/nLat)*Math.PI;
+      const phi2 = -Math.PI/2 + ((i+1)/nLat)*Math.PI;
+      for (let j = 0; j < nLon; j++) {
+        const lam1 = (j/nLon)*2*Math.PI;
+        const lam2 = ((j+1)/nLon)*2*Math.PI;
+        if (Math.cos(lam1) < 0) continue;
+        const v = [
+          [Rs*Math.cos(phi1)*Math.cos(lam1), Rs*Math.cos(phi1)*Math.sin(lam1), Rs*Math.sin(phi1)],
+          [Rs*Math.cos(phi1)*Math.cos(lam2), Rs*Math.cos(phi1)*Math.sin(lam2), Rs*Math.sin(phi1)],
+          [Rs*Math.cos(phi2)*Math.cos(lam2), Rs*Math.cos(phi2)*Math.sin(lam2), Rs*Math.sin(phi2)],
+          [Rs*Math.cos(phi2)*Math.cos(lam1), Rs*Math.cos(phi2)*Math.sin(lam1), Rs*Math.sin(phi2)]
+        ];
+        poly(v.map(p => iso(p[0], p[1], p[2], cx, cy, sc)), solidColor, edgeColor, 0.5);
+      }
+    }
+    // Section circle
+    const cutTheta = cutH * Math.PI;
+    const rSec = Rs * Math.sin(cutTheta);
+    const zSec = -Rs * Math.cos(cutTheta);
+    ctx.save(); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.5; ctx.fillStyle = secColor;
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const t = (i/40)*2*Math.PI;
+      const p = iso(rSec*Math.cos(t), rSec*Math.sin(t), zSec, cx, cy, sc);
+      i===0 ? ctx.moveTo(...p) : ctx.lineTo(...p);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+
+  } else if (state.solid === 'cono') {
+    const Rc = 0.8, Hc = 1.4, apex = [0, 0, Hc/2];
+    const nSeg = 20;
+    // Lateral faces
+    for (let i = 0; i < nSeg; i++) {
+      const t1 = (i/nSeg)*2*Math.PI;
+      const t2 = ((i+1)/nSeg)*2*Math.PI;
+      if (Math.cos(t1) < 0) continue;
+      poly([
+        iso(Rc*Math.cos(t1), Rc*Math.sin(t1), -Hc/2, cx, cy, sc),
+        iso(Rc*Math.cos(t2), Rc*Math.sin(t2), -Hc/2, cx, cy, sc),
+        iso(0, 0, Hc/2, cx, cy, sc)
+      ], solidColor, edgeColor, 1);
+    }
+    // Base
+    ctx.save(); ctx.strokeStyle = edgeColor; ctx.lineWidth = 1.5; ctx.fillStyle = solidColor;
+    ctx.beginPath();
+    for (let i=0;i<=nSeg;i++) { const t=(i/nSeg)*2*Math.PI; const p=iso(Rc*Math.cos(t),Rc*Math.sin(t),-Hc/2,cx,cy,sc); i===0?ctx.moveTo(...p):ctx.lineTo(...p); }
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+
+    // Cutting plane (simplified ellipse at cut height)
+    const cutZ = -Hc/2 + cutH * Hc;
+    const rCut = Rc * (1 - cutH);
+    ctx.save(); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.5; ctx.fillStyle = secColor;
+    ctx.beginPath();
+    for (let i=0;i<=40;i++) { const t=(i/40)*2*Math.PI; const p=iso(rCut*Math.cos(t)+0.2*Math.sin(t)*Math.tan(alphaRad),rCut*Math.sin(t),cutZ+rCut*Math.cos(t)*Math.tan(alphaRad),cx,cy,sc); i===0?ctx.moveTo(...p):ctx.lineTo(...p); }
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+
+  } else {
+    // Generic placeholder for prisma/piramide
+    const a = 0.7;
+    const faces4 = [[[a,0,0],[0,a,0],[0,a,a],[a,0,a]],[[0,0,0],[a,0,0],[a,0,a],[0,0,a]],[[0,0,0],[a,0,0],[0,a,0]]];
+    faces4.forEach(f => poly(f.map(v => iso(v[0]-a/2, v[1]-a/2, v[2]-a/2, cx, cy, sc)), solidColor, edgeColor));
+    const cutZ = -a/2 + cutH * a;
+    poly([iso(-a/2,-a/2,cutZ,cx,cy,sc),iso(a/2,-a/2,cutZ+a*Math.tan(alphaRad),cx,cy,sc),iso(a/2,a/2,cutZ+a*Math.tan(alphaRad),cx,cy,sc),iso(-a/2,a/2,cutZ,cx,cy,sc)], secColor, '#f59e0b', 2);
+  }
+
+  // Draw axis labels
+  ctx.font = 'bold 11px Open Sans'; ctx.fillStyle = '#555';
+  ctx.fillText('X', ...iso(1.2, 0, 0, cx, cy, sc));
+  ctx.fillText('Y', ...iso(0, 1.2, 0, cx, cy, sc));
+  ctx.fillText('Z', ...iso(0, 0, 1.0, cx, cy, sc));
+}
+
+// ====== CASOS DE ESTUDIO ======
+let chartCasos = null;
+
+function selectCase(i) {
+  state.casePanelIndex = i;
+  document.querySelectorAll('.case-panel').forEach((p, idx) => p.style.display = idx === i ? '' : 'none');
+  document.querySelectorAll('.sub-tab').forEach((t, idx) => t.classList.toggle('active', idx === i));
+}
+
+function renderChartCasos() {
+  const canvas = document.getElementById('chart-casos');
+  if (!canvas) return;
+  if (chartCasos) { chartCasos.destroy(); chartCasos = null; }
+  chartCasos = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: ['Panteón\n(Roma)', 'Santa Sofía\n(Bizancio)', 'Catedral Amiens\n(Gótico)', 'Sagrada Família\n(Gaudí)', 'Bóveda Cañón\n(Románico)'],
+      datasets: [{
+        label: 'Relación Flecha/Luz (f/L)',
+        data: [0.50, 0.50, 0.72, 0.65, 0.50],
+        backgroundColor: ['#006837','#003E7E','#4a5568','#7c3aed','#439441'],
+        borderRadius: 8, borderSkipped: false
+      }, {
+        label: 'Altura relativa (H/L)',
+        data: [1.00, 1.74, 2.85, 3.10, 0.80],
+        backgroundColor: ['rgba(0,104,55,0.3)','rgba(0,62,126,0.3)','rgba(74,85,104,0.3)','rgba(124,58,237,0.3)','rgba(67,148,65,0.3)'],
+        borderRadius: 8, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'top', labels: { font: { family: 'Open Sans', size: 12 } } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}` } }
+      },
+      scales: {
+        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.06)' }, ticks: { font: { family: 'Open Sans' } } },
+        x: { grid: { display: false }, ticks: { font: { family: 'Open Sans', size: 11 } } }
+      }
+    }
+  });
+}
+
+// ====== EXPORTAR PDF ======
+function exportarPDF() {
+  showToast('Generando PDF...', '📄', 5000);
+  setTimeout(async () => {
+    try {
+      const { jsPDF } = window.jspdf;
+      if (!jsPDF) { showToast('Error: jsPDF no cargado', '❌'); return; }
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const W = 210, H = 297, m = 15;
+
+      // Header
+      pdf.setFillColor(0, 104, 55);
+      pdf.rect(0, 0, W, 30, 'F');
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(16);
+      pdf.text('UNPHU – Geometría Descriptiva', m, 14);
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'normal');
+      pdf.text('Simulador Interactivo · Escuela de Arquitectura & Artes', m, 22);
+      pdf.text('Fecha: ' + new Date().toLocaleDateString('es-DO'), W - m - 30, 22);
+
+      let y = 40;
+      const panels = [
+        { id: 'panel-0', titulo: '1. Intersecciones de Planos y Líneas' },
+        { id: 'panel-1', titulo: '2. Bóvedas y Lunetos' },
+        { id: 'panel-2', titulo: '3. Intersecciones con Sólidos' },
+        { id: 'panel-3', titulo: '4. Casos de Estudio Arquitectónicos' }
+      ];
+
+      // Results page content (text-based)
+      for (const { id, titulo } of panels) {
+        pdf.setTextColor(0, 104, 55);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(13);
+        pdf.text(titulo, m, y); y += 8;
+
+        pdf.setTextColor(50, 50, 50);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(10);
+
+        if (id === 'panel-0' && state.intersection) {
+          const { x, y: iy, z } = state.intersection;
+          pdf.text(`Punto de intersección: P(${x.toFixed(3)}, ${iy.toFixed(3)}, ${z.toFixed(3)})`, m, y); y += 6;
+          const a = document.getElementById('pA').value, b = document.getElementById('pB').value;
+          const c = document.getElementById('pC').value, dd = document.getElementById('pD').value;
+          pdf.text(`Ecuación del plano: ${a}X + ${b}Y + ${c}Z = ${dd}`, m, y); y += 6;
+        }
+        if (id === 'panel-1') {
+          const L = document.getElementById('vLuz').value, f = document.getElementById('vFlecha').value;
+          pdf.text(`Bóveda: ${state.vault} | Luz: ${L} m | Flecha: ${f} m`, m, y); y += 6;
+          pdf.text(`Radio calculado: ${document.getElementById('bv-radio').textContent}`, m, y); y += 6;
+          pdf.text(`Relación f/L: ${document.getElementById('bv-ratio').textContent}`, m, y); y += 6;
+        }
+        if (id === 'panel-2') {
+          pdf.text(`Sólido: ${solidoData[state.solid].nombre}`, m, y); y += 6;
+          pdf.text(`Sección: ${document.getElementById('sec-tipo').textContent}`, m, y); y += 6;
+          pdf.text(`Área: ${document.getElementById('sec-area').textContent}`, m, y); y += 6;
+        }
+        if (id === 'panel-3') {
+          const cases = ['Panteón de Roma (Ø=43.3m)', 'Santa Sofía (Ø=31.87m)', 'Bóvedas Góticas (crucería)', 'Sagrada Família (hiperboloides)'];
+          cases.forEach(c => { pdf.text('• ' + c, m, y); y += 5; });
+        }
+        y += 8;
+        if (y > H - 30) { pdf.addPage(); y = 20; }
+      }
+
+      // Capture current panel SVG
+      const activeSVG = document.querySelector('.panel.active svg');
+      if (activeSVG && window.html2canvas) {
+        const wrapper = activeSVG.parentElement;
+        const canvas2 = await html2canvas(wrapper, { scale: 1.5, useCORS: true });
+        const imgData = canvas2.toDataURL('image/png');
+        if (y + 90 > H - 20) { pdf.addPage(); y = 20; }
+        const iW = W - 2 * m, iH = iW * canvas2.height / canvas2.width;
+        pdf.addImage(imgData, 'PNG', m, y, iW, Math.min(iH, 100));
+        y += Math.min(iH, 100) + 10;
+      }
+
+      // Footer
+      const pageCount = pdf.internal.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        pdf.setPage(i);
+        pdf.setFillColor(0, 104, 55);
+        pdf.rect(0, H - 12, W, 12, 'F');
+        pdf.setTextColor(255,255,255);
+        pdf.setFontSize(8);
+        pdf.text('© UNPHU · Geometría Descriptiva · Herramienta Educativa Digital', m, H - 5);
+        pdf.text(`Página ${i} de ${pageCount}`, W - m - 20, H - 5);
+      }
+
+      pdf.save('GeometriaDescriptiva_UNPHU.pdf');
+      showToast('PDF exportado con éxito', '✅');
+    } catch (err) {
+      console.error(err);
+      showToast('Error al generar PDF: ' + err.message, '❌', 4000);
+    }
+  }, 300);
+}
+
+// ====== INICIALIZACIÓN ======
+window.addEventListener('load', () => {
+  // Init all sliders style
+  document.querySelectorAll('input[type=range]').forEach(el => {
+    const min = parseFloat(el.min), max = parseFloat(el.max), v = parseFloat(el.value);
+    el.style.setProperty('--pct', ((v - min) / (max - min) * 100) + '%');
+  });
+
+  // Keyboard navigation for tabs
+  document.querySelectorAll('.step-item').forEach((btn, i, all) => {
+    btn.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' && i < all.length - 1) { all[i+1].focus(); goToPanel(i+1); }
+      if (e.key === 'ArrowLeft'  && i > 0)             { all[i-1].focus(); goToPanel(i-1); }
+    });
+  });
+
+  // Vault card keyboard
+  document.querySelectorAll('.vault-card').forEach(card => {
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') card.click(); });
+  });
+
+  // Initial renders
+  actualizarDiédrico();
+  actualizarBoveda();
+  actualizarSolido();
+
+  // Restore from localStorage
+  const saved = localStorage.getItem('unphu-gd-state');
+  if (saved) {
+    try {
+      const s = JSON.parse(saved);
+      if (s.darkMode) { state.darkMode = true; document.body.setAttribute('data-dark', 'true'); }
+    } catch(e) {}
+  }
+
+  showToast('Simulador cargado correctamente', '🎓', 2000);
+});
+
+// Save state on unload
+window.addEventListener('beforeunload', () => {
+  localStorage.setItem('unphu-gd-state', JSON.stringify({ darkMode: state.darkMode }));
+});
+</script>
+</body>
+</html>
